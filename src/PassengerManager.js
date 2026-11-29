@@ -60,10 +60,15 @@ export class PassengerManager {
   async initModels() {
     if (!this.assets || !this.assets.allowNetwork) return;
     try {
-      this.pedModel = await this.assets.loadGLB(
-        ASSET_MANIFEST.characters.pedestrian || '/assets/models/pedestrian.glb',
-        { scale: 1.25, timeoutMs: 10000 }
-      );
+      for (const path of [
+        ASSET_MANIFEST.characters?.pedestrian,
+        '/assets/models/pedestrian.glb',
+        '/assets/models/characters/pedestrian.glb',
+        '/assets/models/women_in_hijab.glb'
+      ].filter(Boolean)) {
+        this.pedModel = await this.assets.loadGLB(path, { scale: 1.25, timeoutMs: 12000 });
+        if (this.pedModel) break;
+      }
       if (this.pedModel) {
         console.log('[Passengers] pedestrian.glb ready');
         // Upgrade existing waiters
