@@ -847,6 +847,12 @@ async function bootstrap() {
         window.__kanoWorldSeed = true;
       } catch (e) {}
       showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
+      setTimeout(() => {
+        try {
+          showBanner('Dual road: stay RIGHT · oncoming is LEFT · Graphics menu if blurry');
+        } catch (e) {}
+      }, 3500);
+
       window.__kanoStartQueued = false;
       try {
         const b = document.getElementById('start-game-btn');
@@ -1868,6 +1874,12 @@ async function bootstrap() {
         window.__kanoWorldSeed = true;
       } catch (e) {}
       showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
+      setTimeout(() => {
+        try {
+          showBanner('Dual road: stay RIGHT · oncoming is LEFT · Graphics menu if blurry');
+        } catch (e) {}
+      }, 3500);
+
     if (!localStorage.getItem('kano_drive_tips')) {
       localStorage.setItem('kano_drive_tips', '1');
       setTimeout(() => showBanner('◀ ▶ steer · ACCEL gas · BRAKE stop/reverse'), 2200);
