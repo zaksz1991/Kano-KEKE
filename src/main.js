@@ -664,7 +664,7 @@ async function bootstrap() {
   } else {
     trafficManager.maxVehicles = 9;
   }
-  trafficManager.init(); /* proxies only */
+  trafficManager.init(); /* GLB fleet after applyModels */
 
   const passengerManager = new PassengerManager(scene, kekeController, assetManager);
   window.__kanoPassengerRef = passengerManager;
@@ -672,7 +672,7 @@ async function bootstrap() {
   passengerManager.capacity = kekeDef.capacity || 3;
 
   // Preload in background so first Start is faster
-  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 2500);
+  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 400);
   window.__kanoApplyModels = async function applyModels() {
     if (window.__kanoModelsLoading) return;
     window.__kanoModelsLoading = true;
@@ -692,7 +692,15 @@ async function bootstrap() {
       assetManager.enableNetwork?.();
       const loaded = [];
       const _kekeT0 = performance.now();
-      const km = await assetManager.loadGLB('/assets/models/keke.glb', { scale: 0.85, timeoutMs: 20000 });
+      let km = null;
+      for (const kp of [
+        '/assets/models/keke.glb',
+        '/assets/models/vehicles/keke.glb',
+        '/assets/models/world/keke.glb'
+      ]) {
+        km = await assetManager.loadGLB(kp, { scale: 0.85, timeoutMs: 18000 });
+        if (km) { console.log('[Keke] from', kp); break; }
+      }
       const _kekeMs = Math.round(performance.now() - _kekeT0);
       console.log('[Keke] load', _kekeMs, 'ms', !!km);
 
@@ -708,7 +716,7 @@ async function bootstrap() {
       const cars = trafficManager.templates?.car?.length || 0;
       const ms = trafficManager.lastLoadMs || 0;
       if (tCount) loaded.push('traffic ' + tCount + ' (k' + k + '/o' + o + '/c' + cars + ') ' + ms + 'ms');
-      else loaded.push('traffic proxies only · ' + ms + 'ms');
+      else loaded.push('traffic 0 GLB · ' + ms + 'ms');
       try {
         const slow = (trafficManager.loadLog || []).filter((x) => x.ok && x.ms > 4000);
         if (slow.length) showBanner('Slow GLB: ' + slow.map((x) => x.path.split('/').pop() + ' ' + x.ms + 'ms').slice(0, 2).join(', '));
@@ -750,7 +758,7 @@ async function bootstrap() {
         }
       } catch (e) {}
       if (loaded.length) showBanner('✅ Assets: ' + loaded.join(', '));
-      else showBanner('⚠️ Using procedural meshes — upload GLBs to /assets/models/');
+      else showBanner('⚠️ No GLBs loaded — check public/assets/models on Vercel');
     } catch (e) {
       console.error('applyModels', e);
       showBanner('Model load error — see console');
