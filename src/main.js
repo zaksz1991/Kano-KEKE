@@ -743,7 +743,9 @@ async function bootstrap() {
       try {
         const chip = document.getElementById('kano-load-chip');
         if (chip) {
-          chip.textContent = loaded.length ? ('Ready · ' + loaded.join(', ')) : 'Procedural mode';
+          const gfx = window.__kanoGraphics || localStorage.getItem('kano_graphics_v1') || 'balanced';
+          chip.textContent = loaded.length ? ('Ready · ' + loaded.join(', ') + ' · gfx ' + gfx) : ('Procedural · gfx ' + gfx);
+
           setTimeout(() => { try { chip.style.display = 'none'; } catch (e) {} }, 2800);
         }
       } catch (e) {}
