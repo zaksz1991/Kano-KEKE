@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * NAPEP physics — stable forward speed, mild lean, no phantom tilt
+ * NAPEP physics — correct lean direction (left lean left, right lean right)
  */
 export class KekePhysicsController {
   constructor(group) {
@@ -22,7 +22,7 @@ export class KekePhysicsController {
 
   setInput(throttle, steer) {
     this.throttleInput = THREE.MathUtils.clamp(Number(throttle) || 0, -1, 1);
-    // steer: -1 left, +1 right (screen/control space)
+    // -1 = left, +1 = right
     this.steerInput = THREE.MathUtils.clamp(Number(steer) || 0, -1, 1);
   }
 
@@ -54,14 +54,13 @@ export class KekePhysicsController {
     if (Math.abs(this.velocity) < 0.05) this.velocity = 0;
     this.currentSpeed = Math.abs(this.velocity);
 
-    // Steering — only when moving; speed-scaled
     const speedFactor = THREE.MathUtils.clamp(this.currentSpeed / 8, 0.15, 1);
     const latMax = 11 * speedFactor;
     if (Math.abs(this.steerInput) < 0.04) {
       this.lateral *= 0.5;
       if (Math.abs(this.lateral) < 0.12) this.lateral = 0;
     } else {
-      // Positive steer (right) → positive X (Nigeria right-hand road)
+      // Left (-1) → negative X, Right (+1) → positive X
       const targetLat = this.steerInput * latMax;
       this.lateral += (targetLat - this.lateral) * Math.min(1, 10 * dt);
     }
@@ -69,12 +68,11 @@ export class KekePhysicsController {
     this.group.position.x += this.lateral * dt;
     this.group.position.z += this.velocity * dt;
 
-    // Mild lean only (was too extreme / “instant mesh” look)
-    const targetLean = this.steerInput * 0.07 * Math.min(1, this.currentSpeed / 14);
+    // Lean WITH turn (was inverted: rotation.z = -lean made left look right)
+    const targetLean = this.steerInput * 0.08 * Math.min(1, this.currentSpeed / 14);
     this.lean += (targetLean - this.lean) * Math.min(1, 6 * dt);
     if (Math.abs(this.lean) < 0.002) this.lean = 0;
-    // Lean into turn: right steer → slight negative Z roll (visual)
-    this.group.rotation.z = -this.lean;
+    this.group.rotation.z = this.lean; // FIXED: positive lean for right, negative for left
     this.group.rotation.x = THREE.MathUtils.clamp(-this.velocity * 0.002, -0.04, 0.05);
     this.group.rotation.y = 0;
 
