@@ -711,6 +711,12 @@ async function bootstrap() {
       }
       const n = await trafficManager.loadRealModels?.();
       const tCount = (trafficManager.loadedCount || n || 0);
+      try {
+        trafficManager.ready = true;
+        if ((trafficManager.loadedCount || 0) > 0 && (trafficManager.vehicles?.length || 0) < 5) {
+          for (let i = 0; i < 6; i++) trafficManager._spawn?.(true);
+        }
+      } catch (e) {}
       const k = trafficManager.templates?.keke?.length || 0;
       const o = trafficManager.templates?.okada?.length || 0;
       const cars = trafficManager.templates?.car?.length || 0;
