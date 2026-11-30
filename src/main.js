@@ -614,7 +614,12 @@ async function bootstrap() {
     const bootLoop = () => {
       requestAnimationFrame(bootLoop);
       if (typeof window.__kanoFullFrame === 'function') {
-        try { window.__kanoFullFrame(); } catch (e) {}
+        try {
+          const now = performance.now();
+          if (now - (window.__kanoLastFrameTs || 0) < 8) return;
+          window.__kanoLastFrameTs = now;
+          window.__kanoFullFrame();
+        } catch (e) {}
         return;
       }
       const delta = Math.min(window.__kanoBootClock.getDelta(), 0.05);
@@ -657,9 +662,9 @@ async function bootstrap() {
 
   const trafficManager = new DynamicTrafficManager(scene, kekeController, assetManager);
   if (isMobile) {
-    trafficManager.maxVehicles = 5;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-    camera.far = 150;
+    trafficManager.maxVehicles = 7;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    camera.far = 280;
     camera.updateProjectionMatrix();
   } else {
     trafficManager.maxVehicles = 9;
@@ -863,6 +868,17 @@ async function bootstrap() {
         window.__kanoWorldSeed = true;
       } catch (e) {}
       showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
+      try {
+        let vb = document.getElementById('kano-ver-badge');
+        if (!vb) {
+          vb = document.createElement('div');
+          vb.id = 'kano-ver-badge';
+          vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
+          document.body.appendChild(vb);
+        }
+        vb.textContent = 'KANO KEKE · audit-v3';
+      } catch (e) {}
+
       setTimeout(() => {
         try {
           showBanner('Dual road: stay RIGHT · oncoming is LEFT · Graphics menu if blurry');
@@ -887,10 +903,16 @@ async function bootstrap() {
   // Minimal loop so drive works even if rest of bootstrap crashes
   const clock = new THREE.Clock();
   window.__kanoFullFrame = null;
+  window.__kanoLastFrameTs = 0;
   function minimalAnimate() {
     requestAnimationFrame(minimalAnimate);
     if (typeof window.__kanoFullFrame === 'function') {
-      try { window.__kanoFullFrame(); } catch (e) { console.warn(e); }
+      try {
+        const now = performance.now();
+        if (now - (window.__kanoLastFrameTs || 0) < 8) return; // prevent double RAF (boot+minimal)
+        window.__kanoLastFrameTs = now;
+        window.__kanoFullFrame();
+      } catch (e) { console.warn(e); }
       return;
     }
     const delta = Math.min(clock.getDelta(), 0.05);
@@ -1890,6 +1912,17 @@ async function bootstrap() {
         window.__kanoWorldSeed = true;
       } catch (e) {}
       showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
+      try {
+        let vb = document.getElementById('kano-ver-badge');
+        if (!vb) {
+          vb = document.createElement('div');
+          vb.id = 'kano-ver-badge';
+          vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
+          document.body.appendChild(vb);
+        }
+        vb.textContent = 'KANO KEKE · audit-v3';
+      } catch (e) {}
+
       setTimeout(() => {
         try {
           showBanner('Dual road: stay RIGHT · oncoming is LEFT · Graphics menu if blurry');
