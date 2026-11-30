@@ -1550,7 +1550,7 @@ async function bootstrap() {
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'KeyH' || e.code === 'Space') {
-      isHornActive = true;
+      isHornActive = true; window.__kanoHornPulse = true;
       audioEngine.playHorn();
     }
     if (e.code === 'KeyR') {
@@ -1969,7 +1969,7 @@ window.__kanoFullFrame = function fullFrame() {
       if (keys['KeyA'] || keys['ArrowLeft']) steer = -1;
       if (keys['KeyD'] || keys['ArrowRight']) steer = 1;
       isHornActive = !!(input.horn);
-      if (keys['KeyH'] || keys['Space']) isHornActive = true;
+      if (keys['KeyH'] || keys['Space']) isHornActive = true; window.__kanoHornPulse = true;
       if (isHornActive) {
         try {
           let h = document.getElementById('kano-horn-flash');
