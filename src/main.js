@@ -29,8 +29,6 @@ import { MissionBoardUI } from './MissionBoardUI.js';
 import { KekeSeatOccupancy } from './KekeSeatOccupancy.js';
 import { DashHUD } from './DashHUD.js';
 import { KanoRoadsideLife } from './KanoRoadsideLife.js';
-import { KenneyRoadProps } from './KenneyRoadProps.js';
-import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
 import { ProximityRadar } from './ProximityRadar.js';
@@ -61,8 +59,7 @@ if (!canvas.id) { canvas.id = 'webgl-canvas'; document.body.prepend(canvas); }
 const scene = new THREE.Scene();
 try {
   const _mobFog = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
-  // Longer fog range = clearer mid-distance (less muddy wash)
-  scene.fog = new THREE.Fog(0x87b5d9, _mobFog ? 80 : 110, _mobFog ? 220 : 300);
+  scene.fog = new THREE.Fog(0x87b5d9, _mobFog ? 60 : 90, _mobFog ? 160 : 240);
 } catch (e) {}
 
 // Baseline lights so GLBs are never pure black
@@ -74,72 +71,17 @@ try {
   scene.add(sun);
 } catch (e) {}
 
-const camera = new THREE.PerspectiveCamera(
-  (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900) ? 55 : 58,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  500
-);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
 const _isMob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  // Light AA helps UI/edges; DPR handles most sharpness on phones
-  antialias: true,
+  antialias: !_isMob,
   powerPreference: 'high-performance',
-  stencil: false,
-  alpha: false
+  stencil: false
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _isMob ? 1.5 : 1.75));
-renderer.toneMappingExposure = 1.35;
-try {
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-} catch (e) {}
-
-function __kanoApplyGraphics(mode) {
-  try {
-    const mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
-    const dpr = window.devicePixelRatio || 1;
-    let ratio = 1.25;
-    let aa = true;
-    if (mode === 'high') {
-      ratio = Math.min(dpr, mob ? 2 : 2);
-      aa = true;
-      window.__kanoLowQuality = false;
-    } else if (mode === 'fast') {
-      ratio = Math.min(dpr, mob ? 1.1 : 1.25);
-      aa = false;
-      window.__kanoLowQuality = true;
-    } else {
-      // balanced
-      ratio = Math.min(dpr, mob ? 1.5 : 1.75);
-      aa = true;
-      window.__kanoLowQuality = false;
-    }
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
-    try { localStorage.setItem('kano_graphics_v1', mode); } catch (e) {}
-    window.__kanoGraphics = mode;
-    try {
-      if (typeof showBanner === 'function') {
-        showBanner('Graphics: ' + mode.toUpperCase() + ' · DPR ' + ratio.toFixed(2));
-      }
-    } catch (e) {}
-  } catch (e) {
-    console.warn('graphics', e);
-  }
-}
-window.__kanoApplyGraphics = __kanoApplyGraphics;
-try {
-  const savedG = localStorage.getItem('kano_graphics_v1') || 'balanced';
-  const gsel = document.getElementById('graphics-select');
-  if (gsel) gsel.value = savedG;
-  __kanoApplyGraphics(savedG);
-  gsel?.addEventListener('change', () => __kanoApplyGraphics(gsel.value));
-} catch (e) {}
-
-
+renderer.setPixelRatio(_isMob ? 1 : Math.min(window.devicePixelRatio, 1.75));
+renderer.toneMappingExposure = 1.85;
 try { setupKanoAtmosphere(scene, renderer); } catch (e) { console.warn('atmosphere', e); }
 const isMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
 let composer = { render: () => renderer.render(scene, camera), setSize: (w,h) => renderer.setSize(w,h) };
@@ -148,7 +90,7 @@ if (!isMobile) {
 }
 if (isMobile) {
   renderer.shadowMap.enabled = false;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.setPixelRatio(1);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   camera.far = 140;
   camera.updateProjectionMatrix();
@@ -414,7 +356,7 @@ function saveShiftProgress() {
   } catch (e) {}
 }
 
-window.showBanner = function showBanner(msg) {
+function showBanner(msg) {
   const textMsg = typeof msg === 'string' ? msg : (msg?.msg || '');
   if (!textMsg) return;
   window.__bannerQueue = window.__bannerQueue || [];
@@ -451,19 +393,14 @@ window.showBanner = function showBanner(msg) {
 }
 
 
-window.__kanoShowTips = function showTipsForced() {
-    localStorage.removeItem('kano_tips_seen');
-    showFirstRunTips();
-  };
-  function showFirstRunTips() {
+function showFirstRunTips() {
   if (localStorage.getItem('kano_tips_seen')) return;
   localStorage.setItem('kano_tips_seen', '1');
   const tips = [
-    'Hold ACCEL to drive · BRAKE to stop / reverse',
-    'GREEN pad = pick up · GOLD pad = drop off (almost stop)',
-    'KAROTA: SLOW to clear · bolt and they chase',
-    'R radio · M mechanic · U water cool · V/Y electric battery',
-    'CNG/PMS blue or green canopy — SLOW to fill'
+    'Hold ACCEL to skip intro & drive',
+    'Slow near roadside people to pick up',
+    'R = Radio · C = Garage · N = End shift',
+    'Brake when passenger says Akwai!'
   ];
   let i = 0;
   const tick = () => {
@@ -570,8 +507,7 @@ async function bootstrap() {
       try {
         if (typeof missionManager !== 'undefined' && missionManager?.startShift) {
           const goals = missionManager.startShift('Kano');
-          if (goals?.length && !window.__kanoFreeRoam) showBanner('Mission: ' + goals.map(g => g.label).join(' · '));
-          if (window.__kanoFreeRoam) showBanner('Free Roam — drive Kano your way');
+          if (goals?.length) showBanner('Mission: ' + goals.map(g => g.label).join(' · '));
         }
       } catch (e) {}
 
@@ -614,12 +550,7 @@ async function bootstrap() {
     const bootLoop = () => {
       requestAnimationFrame(bootLoop);
       if (typeof window.__kanoFullFrame === 'function') {
-        try {
-          const now = performance.now();
-          if (now - (window.__kanoLastFrameTs || 0) < 8) return;
-          window.__kanoLastFrameTs = now;
-          window.__kanoFullFrame();
-        } catch (e) {}
+        try { window.__kanoFullFrame(); } catch (e) {}
         return;
       }
       const delta = Math.min(window.__kanoBootClock.getDelta(), 0.05);
@@ -631,8 +562,7 @@ async function bootstrap() {
         if (keys['KeyS'] || keys['ArrowDown']) throttle = -1;
         if (keys['KeyA'] || keys['ArrowLeft']) steer = -1;
         if (keys['KeyD'] || keys['ArrowRight']) steer = 1;
-        if (Math.abs(steer) < 0.08) steer = 0;
-      kekeController.setInput(throttle, steer);
+        kekeController.setInput(throttle, steer);
         kekeController.update(delta);
       // Idle curb wait (kano-run)
       try {
@@ -662,122 +592,56 @@ async function bootstrap() {
 
   const trafficManager = new DynamicTrafficManager(scene, kekeController, assetManager);
   if (isMobile) {
-    trafficManager.maxVehicles = 7;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    camera.far = 280;
+    trafficManager.maxVehicles = 5;
+    renderer.setPixelRatio(1);
+    camera.far = 150;
     camera.updateProjectionMatrix();
   } else {
     trafficManager.maxVehicles = 9;
   }
-  trafficManager.init(); /* GLB fleet after applyModels */
+  trafficManager.init(); /* proxies only */
 
   const passengerManager = new PassengerManager(scene, kekeController, assetManager);
-  window.__kanoPassengerRef = passengerManager;
   passengerManager.dailyEarnings = saved.cash ?? 1500;
   passengerManager.capacity = kekeDef.capacity || 3;
 
   // Preload in background so first Start is faster
-  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 400);
+  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 2500);
   window.__kanoApplyModels = async function applyModels() {
-    if (window.__kanoModelsLoading) return;
     window.__kanoModelsLoading = true;
-    try {
-      let chip = document.getElementById('kano-load-chip');
-      if (!chip) {
-        chip = document.createElement('div');
-        chip.id = 'kano-load-chip';
-        chip.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90;pointer-events:none;font:700 11px system-ui;color:#ffcc00;background:rgba(0,0,0,0.65);padding:6px 14px;border-radius:20px;';
-        document.body.appendChild(chip);
-      }
-      chip.textContent = 'Loading 3D assets…';
-      chip.style.display = 'block';
-    } catch (e) {}
 
     try {
       assetManager.enableNetwork?.();
-      const loaded = [];
-      const _kekeT0 = performance.now();
-      let km = null;
-      for (const kp of [
-        '/assets/models/keke.glb',
-        '/assets/models/vehicles/keke.glb',
-        '/assets/models/world/keke.glb'
-      ]) {
-        km = await assetManager.loadGLB(kp, { scale: 0.85, timeoutMs: 18000 });
-        if (km) { console.log('[Keke] from', kp); break; }
-      }
-      const _kekeMs = Math.round(performance.now() - _kekeT0);
-      console.log('[Keke] load', _kekeMs, 'ms', !!km);
-
+      showBanner('Loading 3D models…');
+      const km = await assetManager.loadGLB('/assets/models/keke.glb', { scale: 0.85, timeoutMs: 20000 });
       if (km) {
         while (kekeGroup.children.length) kekeGroup.remove(kekeGroup.children[0]);
         kekeGroup.add(km);
-        loaded.push('keke ' + _kekeMs + 'ms');
+        showBanner('✅ Keke GLB ready');
+      } else {
+        showBanner('⚠️ keke.glb missing — check /assets/models/');
       }
-      const n = await trafficManager.loadRealModels?.();
-      const tCount = (trafficManager.loadedCount || n || 0);
-      try {
-        trafficManager.ready = true;
-        if ((trafficManager.loadedCount || 0) > 0 && (trafficManager.vehicles?.length || 0) < 5) {
-          for (let i = 0; i < 6; i++) trafficManager._spawn?.(true);
-        }
-      } catch (e) {}
-      const k = trafficManager.templates?.keke?.length || 0;
-      const o = trafficManager.templates?.okada?.length || 0;
-      const cars = trafficManager.templates?.car?.length || 0;
-      const ms = trafficManager.lastLoadMs || 0;
-      if (tCount) loaded.push('traffic ' + tCount + ' (k' + k + '/o' + o + '/c' + cars + ') ' + ms + 'ms');
-      else loaded.push('traffic 0 GLB · ' + ms + 'ms');
-      try {
-        const slow = (trafficManager.loadLog || []).filter((x) => x.ok && x.ms > 4000);
-        if (slow.length) showBanner('Slow GLB: ' + slow.map((x) => x.path.split('/').pop() + ' ' + x.ms + 'ms').slice(0, 2).join(', '));
-      } catch (e) {}
+      await trafficManager.loadRealModels?.();
+      if (trafficManager.templates?.length) {
+        showBanner('✅ Traffic GLBs ×' + trafficManager.templates.length);
+      }
       try {
         passengerManager.assets = assetManager;
-        const _paxT0 = performance.now();
         await passengerManager.initModels?.();
-        const _paxMs = Math.round(performance.now() - _paxT0);
-        if (passengerManager.pedModel) loaded.push('pax ' + _paxMs + 'ms');
-        else loaded.push('pax fail ' + _paxMs + 'ms');
+        if (passengerManager.pedModel) showBanner('✅ Passenger GLB ready');
       } catch (e) {}
       try {
         pedestrianManager.assets = assetManager;
         pedestrianManager.scene = scene;
         pedestrianManager.keke = kekeController;
-        const _pedT0 = performance.now();
         await pedestrianManager.init?.();
-        const _pedMs = Math.round(performance.now() - _pedT0);
-        if (pedestrianManager.template) loaded.push('peds ' + _pedMs + 'ms');
-        else loaded.push('peds fail ' + _pedMs + 'ms');
-      } catch (e) {}
-      try {
-        await window.__kanoKenney?.init?.();
-        if (window.__kanoKenney?.ready) loaded.push('props');
-      } catch (e) {}
-      try {
-        await window.__kanoFlyovers?.init?.();
-        if (window.__kanoFlyovers?.ready) loaded.push('flyovers');
+        if (pedestrianManager.template) showBanner('✅ Sidewalk peds GLB');
       } catch (e) {}
       window.__kanoModelsLoading = false;
-      try {
-        const chip = document.getElementById('kano-load-chip');
-        if (chip) {
-          const gfx = window.__kanoGraphics || localStorage.getItem('kano_graphics_v1') || 'balanced';
-          chip.textContent = loaded.length ? ('Ready · ' + loaded.join(', ') + ' · gfx ' + gfx) : ('Procedural · gfx ' + gfx);
-
-          setTimeout(() => { try { chip.style.display = 'none'; } catch (e) {} }, 2800);
-        }
-      } catch (e) {}
-      if (loaded.length) showBanner('✅ Assets: ' + loaded.join(', '));
-      else showBanner('⚠️ No GLBs loaded — check public/assets/models on Vercel');
     } catch (e) {
       console.error('applyModels', e);
       showBanner('Model load error — see console');
       window.__kanoModelsLoading = false;
-      try {
-        const chip = document.getElementById('kano-load-chip');
-        if (chip) chip.style.display = 'none';
-      } catch (err) {}
     }
   };
 
@@ -827,7 +691,7 @@ async function bootstrap() {
       if (!document.getElementById('kano-speed-big')) {
         const sp = document.createElement('div');
         sp.id = 'kano-speed-big';
-        sp.style.cssText = 'position:fixed;bottom:130px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;font:900 32px/1 system-ui;color:#ffcc00;text-shadow:0 2px 10px #000,0 0 2px #000;text-align:center;';
+        sp.style.cssText = 'position:fixed;bottom:130px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;font:900 28px/1 system-ui;color:#ffcc00;text-shadow:0 2px 8px #000;text-align:center;';
         sp.innerHTML = '0 km/h<div id="kano-mission-line" style="font:700 11px system-ui;color:#80cbc4;margin-top:4px;"></div>';
         document.body.appendChild(sp);
       }
@@ -836,6 +700,8 @@ async function bootstrap() {
         if (chip) chip.textContent = (chip.id === 'cash-chip' ? 'CASH ₦' : '') + (passengerManager.dailyEarnings || 0);
       } catch (e) {}
       
+      try { window.__kanoApplyModels?.(); } catch (e) {}
+
       try { window.__kanoApplyModels?.(); } catch (e) {}
       if (!document.getElementById('kano-hearts')) {
         const hearts = document.createElement('div');
@@ -857,39 +723,8 @@ async function bootstrap() {
         else if (h < 16) showBanner('Afternoon shift — watch KAROTA');
         else showBanner('Evening shift — night fares soon');
       } catch (e) {}
-      try {
-        trafficManager.ready = true;
-        if ((trafficManager.vehicles?.length || 0) < 4) {
-          for (let i = 0; i < 5; i++) trafficManager._spawn?.(true);
-        }
-        roadsideLife?.init?.();
-        for (let i = 0; i < 4; i++) pedestrianManager?._spawn?.(true);
-        for (let i = 0; i < 4; i++) passengerManager?._spawnWaiter?.(0);
-        window.__kanoWorldSeed = true;
-      } catch (e) {}
-      showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
-      try {
-        let vb = document.getElementById('kano-ver-badge');
-        if (!vb) {
-          vb = document.createElement('div');
-          vb.id = 'kano-ver-badge';
-          vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
-          document.body.appendChild(vb);
-        }
-        vb.textContent = 'KANO KEKE · audit-v3';
-      } catch (e) {}
-
-      setTimeout(() => {
-        try {
-          showBanner('Dual road: stay RIGHT · oncoming is LEFT · Graphics menu if blurry');
-        } catch (e) {}
-      }, 3500);
-
+      showBanner('🚗 Drive! Hold ACCEL · ◀ ▶ steer');
       window.__kanoStartQueued = false;
-      try {
-        const b = document.getElementById('start-game-btn');
-        if (b) { b.disabled = false; b.style.opacity = '1'; b.textContent = 'Start Shift'; }
-      } catch (e) {}
     } catch (err) {
       console.error('earlyStart', err);
       showBanner('Start failed — try again');
@@ -903,16 +738,10 @@ async function bootstrap() {
   // Minimal loop so drive works even if rest of bootstrap crashes
   const clock = new THREE.Clock();
   window.__kanoFullFrame = null;
-  window.__kanoLastFrameTs = 0;
   function minimalAnimate() {
     requestAnimationFrame(minimalAnimate);
     if (typeof window.__kanoFullFrame === 'function') {
-      try {
-        const now = performance.now();
-        if (now - (window.__kanoLastFrameTs || 0) < 8) return; // prevent double RAF (boot+minimal)
-        window.__kanoLastFrameTs = now;
-        window.__kanoFullFrame();
-      } catch (e) { console.warn(e); }
+      try { window.__kanoFullFrame(); } catch (e) { console.warn(e); }
       return;
     }
     const delta = Math.min(clock.getDelta(), 0.05);
@@ -947,8 +776,22 @@ async function bootstrap() {
         const load = (passengerManager.onBoard?.length || 0) / Math.max(1, passengerManager.capacity || 3);
         if (load > 0.5 && throttle > 0) throttle *= 1 - load * 0.18;
       } catch (e) {}
-      // auto pull-over removed (was causing right drift)
-      if (Math.abs(steer) < 0.08) steer = 0;
+      // Soft pull-over toward nearest waiting passenger when slow
+      try {
+        if ((kekeController.currentSpeed || 0) < 6 && passengerManager.waiting?.length) {
+          let best = null, bestD = 25;
+          const pz = kekeGroup.position.z, px = kekeGroup.position.x;
+          for (const p of passengerManager.waiting) {
+            if (!p.mesh) continue;
+            const d = Math.hypot(p.mesh.position.x - px, p.mesh.position.z - pz);
+            if (d < bestD) { bestD = d; best = p; }
+          }
+          if (best?.mesh) {
+            const side = Math.sign(best.mesh.position.x - px) || 1;
+            steer = THREE.MathUtils.clamp(steer + side * 0.15, -1, 1);
+          }
+        }
+      } catch (e) {}
       kekeController.setInput(throttle, steer);
       kekeController.update(delta);
       // Idle curb wait (kano-run)
@@ -986,31 +829,6 @@ async function bootstrap() {
       try { roadSystem.update?.(kekeGroup.position.z); } catch (e) {}
       try { trafficManager.update?.(delta, false); } catch (e) {}
       try { passengerManager.update?.(delta, showBanner); } catch (e) {}
-      try {
-        if (gameStarted && (window.__kanoPaxHunt || 0) < 2) {
-          window.__kanoPaxHuntT = (window.__kanoPaxHuntT || 0) + delta;
-          if (window.__kanoPaxHuntT > 8 && !(passengerManager.waiting?.length)) {
-            window.__kanoPaxHunt = (window.__kanoPaxHunt || 0) + 1;
-            window.__kanoPaxHuntT = 0;
-            for (let i = 0; i < 3; i++) passengerManager._spawnWaiter?.(kekeGroup.position.z + 15 + i * 18);
-            showBanner('Passengers ahead — look for green pads');
-          }
-        }
-      } catch (e) {}
-      try {
-        if ((kekeController.currentSpeed || 0) > 8 && passengerManager.waiting?.length) {
-          const pz = kekeGroup.position.z, px = kekeGroup.position.x;
-          for (const p of passengerManager.waiting) {
-            if (!p.mesh) continue;
-            const d = Math.hypot(p.mesh.position.x - px, p.mesh.position.z - pz);
-            if (d < 12 && !(window.__kanoBoardTip > performance.now())) {
-              window.__kanoBoardTip = performance.now() + 8000;
-              showBanner('SLOW — green pad to pick up');
-              break;
-            }
-          }
-        }
-      } catch (e) {}
       const kmh2 = Math.round((kekeController.currentSpeed || 0) * 3.6);
       const big2 = document.getElementById('kano-speed-big');
       if (big2) big2.textContent = kmh2 + ' km/h';
@@ -1037,13 +855,6 @@ async function bootstrap() {
   };
   window.__kanoEndShift = () => {
     try {
-      if (!window.__endConfirm) {
-        window.__endConfirm = true;
-        showBanner('Press END again to finish shift');
-        setTimeout(() => { window.__endConfirm = false; }, 3000);
-        return;
-      }
-      window.__endConfirm = false;
       const cash = passengerManager?.dailyEarnings ?? 0;
       let result = { score: cash, level: 1 };
       try {
@@ -1153,40 +964,8 @@ async function bootstrap() {
         cash = passengerManager.dailyEarnings;
         showBanner('Fuel Challenge clear · +₦' + bonus);
       }
-      const mins = Math.max(1, Math.round((shiftElapsed || 0) / 60));
-      const epm = Math.round(cash / mins);
-      showBanner('✅ Run · ₦' + cash + ' · ' + dropCount + ' drops · ' + km + 'km · ' + mins + 'm · ₦' + epm + '/min');
+      showBanner('✅ Run · ₦' + cash + ' · ' + dropCount + ' drops · ' + km + 'km · fuel ' + fuelLeft + '%');
       setTimeout(() => showBanner('High scores updated · Start again when ready'), 1600);
-      try {
-        window.__kanoLastRunText =
-          'KANO KEKE · ₦' + cash + ' · ' + (window.__kanoDrops || 0) + ' drops · ' +
-          (typeof km !== 'undefined' ? km : '?') + 'km · play free';
-        if (!document.getElementById('kano-share-btn')) {
-          const sb = document.createElement('button');
-          sb.id = 'kano-share-btn';
-          sb.textContent = 'Share run';
-          sb.style.cssText = 'position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:95;padding:10px 18px;border-radius:20px;border:2px solid #ffcc00;background:rgba(0,0,0,0.85);color:#ffcc00;font-weight:900;cursor:pointer;';
-          sb.onclick = async () => {
-            const text = window.__kanoLastRunText || 'KANO KEKE';
-            try {
-              if (navigator.share) await navigator.share({ title: 'KANO KEKE', text });
-              else {
-                await navigator.clipboard.writeText(text);
-                showBanner('Copied run to clipboard');
-              }
-            } catch (e) {
-              try {
-                await navigator.clipboard.writeText(text);
-                showBanner('Copied run to clipboard');
-              } catch (e2) {
-                showBanner(text);
-              }
-            }
-          };
-          document.body.appendChild(sb);
-          setTimeout(() => { try { sb.remove(); } catch (e) {} }, 20000);
-        }
-      } catch (e) {}
       try {
         const b = document.getElementById('start-game-btn');
         if (b) { b.textContent = 'Start Next Shift'; b.disabled = false; b.style.opacity = '1'; }
@@ -1219,56 +998,11 @@ async function bootstrap() {
   let shiftStartCash = 0;
   const roadsideLife = new KanoRoadsideLife(scene);
   try { roadsideLife.init(); } catch (e) { console.warn('roadside', e); }
-  const kenneyProps = new KenneyRoadProps(scene, assetManager);
-  const flyoverSystem = new KanoFlyoverSystem(scene, assetManager);
-  window.__kanoFlyovers = flyoverSystem;
-
-  window.__kanoKenney = kenneyProps;
-
   const missionManager = new MissionManager();
-
-  function _updateMissionHud(mm) {
-    try {
-      const goals = mm?.shiftGoals || [];
-      let el = document.getElementById('mission-hud-live');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'mission-hud-live';
-        el.style.cssText = 'position:fixed;top:78px;left:10px;z-index:56;pointer-events:none;font:700 11px/1.35 system-ui;color:#fff;background:rgba(0,0,0,0.55);padding:6px 10px;border-radius:8px;max-width:46vw;';
-        document.body.appendChild(el);
-      }
-      if (!goals.length) {
-        el.textContent = 'No active missions';
-        return;
-      }
-      el.innerHTML = goals
-        .map((g) => (g.done ? '✓ ' : '○ ') + (g.label || g.text || 'Mission'))
-        .join('<br/>');
-      const ml = document.getElementById('kano-mission-line');
-      if (ml) {
-        const next = goals.find((g) => !g.done);
-        ml.textContent = next ? next.label || next.text || '' : 'Missions clear';
-      }
-    } catch (e) {
-      console.warn('missionHud', e);
-    }
-  }
-
-
   missionManager.loadProgress(saved);
   const missionBoard = new MissionBoardUI(missionManager, charSelect);
   try { missionBoard.showPreview(); } catch (e) {}
   try { HighScoreBoard.renderOnMenu(); } catch (e) {}
-  try {
-    if (!document.getElementById('how-to-btn')) {
-      const b = document.createElement('button');
-      b.id = 'how-to-btn';
-      b.textContent = 'How to Play';
-      b.style.cssText = 'margin:8px 16px;padding:10px 14px;border-radius:10px;border:1px solid #80cbc4;background:rgba(0,0,0,0.5);color:#80cbc4;font-weight:800;cursor:pointer;';
-      b.onclick = () => window.__kanoShowTips?.();
-      document.getElementById('main-menu-overlay')?.querySelector('.menu-buttons')?.appendChild(b);
-    }
-  } catch (e) {}
   try {
     const dayKey = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
     const best = parseInt(localStorage.getItem('kano_best_' + dayKey) || '0', 10);
@@ -1281,32 +1015,6 @@ async function bootstrap() {
         document.getElementById('main-menu-overlay')?.querySelector('.menu-buttons')?.prepend(el);
       }
       el.textContent = '🥇 Best today · ₦' + best;
-      try {
-        const hs = HighScoreBoard.load?.() || [];
-        if (hs[0]) {
-          let sc = document.getElementById('kano-best-score');
-          if (!sc) {
-            sc = document.createElement('div');
-            sc.id = 'kano-best-score';
-            sc.style.cssText = 'color:#90caf9;font-weight:700;font-size:12px;margin:4px 16px;';
-            el.after(sc);
-          }
-          sc.textContent = '⭐ Best score · ' + (hs[0].score || 0) + ' pts · ' + (hs[0].driver || '');
-          try {
-            const rank = missionManager?.rankForScore?.(hs[0].score || 0) || '';
-            if (rank) {
-              let nr = document.getElementById('kano-naija-rank');
-              if (!nr) {
-                nr = document.createElement('div');
-                nr.id = 'kano-naija-rank';
-                nr.style.cssText = 'color:#ce93d8;font-weight:800;font-size:12px;margin:4px 16px;';
-                sc.after(nr);
-              }
-              nr.textContent = '🏅 Naija Rank · ' + rank;
-            }
-          } catch (e) {}
-        }
-      } catch (e) {}
     }
   } catch (e) {}
 
@@ -1379,12 +1087,12 @@ async function bootstrap() {
     onQuality: () => {
       window.__kanoLowQuality = !window.__kanoLowQuality;
       if (window.__kanoLowQuality) {
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+        renderer.setPixelRatio(1);
         camera.far = 160;
         trafficManager.maxVehicles = 4;
         showBanner('Quality: LOW (faster)');
       } else {
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+        renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 2));
         camera.far = 500;
         trafficManager.maxVehicles = 6;
         showBanner('Quality: HIGH');
@@ -1420,7 +1128,7 @@ async function bootstrap() {
         <div style="font-size:28px;">💥</div>
         <h2 style="color:#ff5252;margin:8px 0;">KEKE WRECKED</h2>
         <p style="color:#b0bec5;font-size:14px;line-height:1.5;">Engine down. Lives left: <b>${lives}</b><br/>Continues: <b>${continues}</b></p>
-        <button id="btn-continue-pay" style="width:100%;margin:8px 0;padding:14px;border:none;border-radius:10px;font-weight:900;background:#ffcc00;color:#000;cursor:pointer;">USE LIFE SAVER — ₦1,500</button>
+        <button id="btn-continue-pay" style="width:100%;margin:8px 0;padding:14px;border:none;border-radius:10px;font-weight:900;background:#ffcc00;color:#000;cursor:pointer;">CONTINUE — ₦1,500</button>
         <button id="btn-continue-end" style="width:100%;margin:4px 0;padding:12px;border:1px solid #666;border-radius:10px;font-weight:700;background:#333;color:#fff;cursor:pointer;">END SHIFT</button>
       </div>`;
     document.body.appendChild(m);
@@ -1445,7 +1153,7 @@ async function bootstrap() {
 
   window.__kanoBuyContinue = () => {
     const r = missionManager.buyContinue(passengerManager.dailyEarnings, 1500);
-    if (!r.ok) { showBanner('Need ₦1,500 for Life Saver'); return false; }
+    if (!r.ok) { showBanner('Need ₦1,500 for continue'); return false; }
     passengerManager.dailyEarnings -= r.cost;
     const earn = document.getElementById('earnings');
     if (earn) earn.innerText = passengerManager.dailyEarnings;
@@ -1454,7 +1162,7 @@ async function bootstrap() {
     kekeController.maxSpeed = Math.max(kekeController.maxSpeed, 20);
     const modal = document.getElementById('continue-modal');
     if (modal) modal.remove();
-    try { _updateMissionHud(missionManager); } catch (e) { console.warn(e); }
+    _updateMissionHud(missionManager);
     return true;
   };
 
@@ -1572,7 +1280,7 @@ async function bootstrap() {
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'KeyH' || e.code === 'Space') {
-      isHornActive = true; window.__kanoHornPulse = true;
+      isHornActive = true;
       audioEngine.playHorn();
     }
     if (e.code === 'KeyR') {
@@ -1721,13 +1429,9 @@ async function bootstrap() {
   // Start shift
   window.__kanoStartShift = () => {
     if (window.__kanoStarting) return;
-    if (gameStarted && (flow?.state === 'DRIVING' || flow?.engineStarted)) return;
+    if (gameStarted && flow?.state === 'DRIVING') return;
     window.__kanoStarting = true;
     try { setTimeout(() => window.__kanoApplyModels?.(), 300); } catch (e) {}
-    try {
-      const g = document.getElementById('graphics-select')?.value || localStorage.getItem('kano_graphics_v1') || 'balanced';
-      window.__kanoApplyGraphics?.(g);
-    } catch (e) {}
     setTimeout(() => { window.__kanoStarting = false; }, 1500);
     // Re-read selection
     const ds = document.getElementById('driver-select');
@@ -1777,68 +1481,85 @@ async function bootstrap() {
       }
     } catch (e) { console.warn('road mode', e); }
 
-    // Game modes
+    // Naija Challenge – Hausa / Yoruba / Igbo
     const modeSel = document.getElementById('game-mode-select');
     window.__kanoGameMode = modeSel?.value || 'career';
-    window.__kanoTimeAttack = 0;
-    window.__kanoMatchDrop = false;
-    window.__kanoPotholeHard = false;
-    window.__kanoFuelChallenge = false;
-    window.__kanoFreeRoam = false;
-    window.__kanoNaijaMult = 1;
-    window.__kanoNaijaActive = false;
-    window.__kanoNaijaLang = null;
-    try { trafficManager.raceMode = false; } catch (e) {}
-
-    const mode = window.__kanoGameMode;
-    if (mode === 'time_attack') {
-      window.__kanoTimeAttack = 180;
-      showBanner('Time Attack 3:00');
-    } else if (mode === 'match_drop') {
-      window.__kanoMatchDrop = true;
-      showBanner('Match Drop — route destinations pay more');
-    } else if (mode === 'potholes') {
-      window.__kanoPotholeHard = true;
-      showBanner('Potholes Challenge');
-    } else if (mode === 'fuel_challenge') {
-      window.__kanoFuelChallenge = true;
-      try { fuelManager.fuel = 35; } catch (e) {}
-      showBanner('Fuel Challenge — start at 35%');
-    } else if (mode === 'free_roam') {
-      window.__kanoFreeRoam = true;
-      showBanner('Free Roam — drive Kano your way');
-    } else if (mode === 'naija_hausa' || mode === 'naija_yoruba' || mode === 'naija_igbo') {
-      const naijaMap = {
-        naija_hausa: { label: 'Hausa', greeting: 'Sannu!', mult: 2, time: 180 },
-        naija_yoruba: { label: 'Yoruba', greeting: 'E ku aaro!', mult: 2.2, time: 150 },
-        naija_igbo: { label: 'Igbo', greeting: 'Ndewo!', mult: 2.5, time: 120 }
-      };
-      const n = naijaMap[mode];
-      window.__kanoNaijaMult = n.mult;
-      window.__kanoNaijaTime = n.time;
-      window.__kanoNaijaActive = true;
-      window.__kanoNaijaLang = n.label;
+    const naijaModes = {
+      naija_hausa: { label: 'Hausa', greeting: 'Sannu! Challenge na Arewa', mult: 2, time: 180 },
+      naija_yoruba: { label: 'Yoruba', greeting: 'E ku aaro! Challenge ti Iwoorun', mult: 2.2, time: 150 },
+      naija_igbo: { label: 'Igbo', greeting: 'Ndewo! Challenge nke Owuwa Anyanwu', mult: 2.5, time: 120 },
+      race: { label: 'Race', greeting: 'KEKE RACE — beat the NAPEP pack!', mult: 3, time: 120, race: true }
+    };
+    const naija = naijaModes[window.__kanoGameMode];
+    if (naija) {
+      trafficManager.maxVehicles = isMobile ? 6 : 10;
       missionManager.lives = 2;
-      showBanner('🇳🇬 NAIJA · ' + n.label + ' — ' + n.greeting);
-    } else if (mode === 'race') {
-      try {
-        trafficManager.maxVehicles = 7;
-        trafficManager.startRace?.(7);
-        window.__kanoRaceWon = false;
-        window.__kanoRaceLead = 0;
-        missionManager.lives = 2;
-        window.__kanoNaijaMult = 3;
-        showBanner('🏁 RACE: pass rival kekes — climb to P1');
-      } catch (e) {}
-    }
+      window.__kanoNaijaMult = naija.mult;
+      window.__kanoNaijaTime = naija.time;
+      window.__kanoNaijaActive = true;
+      window.__kanoNaijaLang = naija.label;
+      showBanner('🇳🇬 NAIJA · ' + naija.label.toUpperCase() + ' — ' + naija.greeting);
+      setTimeout(() => showBanner(naija.mult + '× score · 2 lives · ' + Math.floor(naija.time / 60) + ' min'), 1800);
+      if (naija.race) {
+        try {
+          trafficManager.maxVehicles = isMobile ? 5 : 7;
+          window.__kanoRaceWon = false;
+          window.__kanoTimeAttack = 0;
+          window.__kanoMatchDrop = false;
+          window.__kanoPotholeHard = false;
+          try {
+            const mode = document.getElementById('game-mode-select')?.value || 'career';
+            window.__kanoGameMode = mode;
+            if (mode === 'time_attack') {
+              window.__kanoTimeAttack = 180;
+              showBanner('Time Attack 3:00');
+            }
+            if (mode === 'match_drop') {
+              window.__kanoMatchDrop = true;
+              showBanner('Match Drop — route destinations pay more');
+            }
+            if (mode === 'potholes') {
+              window.__kanoPotholeHard = true;
+              showBanner('Potholes Challenge');
+            }
+            if (mode === 'fuel_challenge') {
+              window.__kanoFuelChallenge = true;
+              try { fuelManager.fuel = 35; } catch (e) {}
+              showBanner('Fuel Challenge — start at 35%');
+            } else {
+              window.__kanoFuelChallenge = false;
+            }
+            if (mode === 'free_roam') {
+              window.__kanoFreeRoam = true;
+              showBanner('Free Roam — no mission pressure');
+            } else {
+              window.__kanoFreeRoam = false;
+            }
+          } catch (e) {}
 
+          window.__kanoDistBonus = 0;
+      window.__kanoAllMissionsDone = false;
+      window.__kanoDrops = 0;
+          window.__kanoRaceLead = 0;
+          trafficManager.startRace?.(7);
+          try { window.__kanoGameMode = 'race'; } catch (e) {}
+          setTimeout(() => showBanner('🏁 Pass yellow kekes — climb to P1'), 1200);
+          showBanner('🏁 RACE: pass rival kekes — first to distance wins');
+        } catch (e) {}
+      }
+
+    } else {
+      window.__kanoNaijaMult = 1;
+      window.__kanoNaijaActive = false;
+      window.__kanoNaijaLang = null;
+    }
     const earn = document.getElementById('earnings');
     if (earn) earn.innerText = passengerManager.dailyEarnings;
 
     showBanner(`${d.name} · ${k.name}`);
     const goals = missionManager.startShift('Kano');
     showBanner('Mission: ' + goals.map(g => g.label).join(' · '));
-    try { _updateMissionHud(missionManager); } catch (e) { console.warn(e); }
+    _updateMissionHud(missionManager);
     try { missionBoard.hide(); } catch (e) {}
     dashHud.show();
     radar.show();
@@ -1872,7 +1593,7 @@ async function bootstrap() {
     if (!document.getElementById('kano-speed-big')) {
         const sp = document.createElement('div');
         sp.id = 'kano-speed-big';
-        sp.style.cssText = 'position:fixed;bottom:130px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;font:900 32px/1 system-ui;color:#ffcc00;text-shadow:0 2px 10px #000,0 0 2px #000;text-align:center;';
+        sp.style.cssText = 'position:fixed;bottom:130px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;font:900 28px/1 system-ui;color:#ffcc00;text-shadow:0 2px 8px #000;text-align:center;';
         sp.innerHTML = '0 km/h<div id="kano-mission-line" style="font:700 11px system-ui;color:#80cbc4;margin-top:4px;"></div>';
         document.body.appendChild(sp);
       }
@@ -1901,34 +1622,7 @@ async function bootstrap() {
         else if (h < 16) showBanner('Afternoon shift — watch KAROTA');
         else showBanner('Evening shift — night fares soon');
       } catch (e) {}
-      try {
-        trafficManager.ready = true;
-        if ((trafficManager.vehicles?.length || 0) < 4) {
-          for (let i = 0; i < 5; i++) trafficManager._spawn?.(true);
-        }
-        roadsideLife?.init?.();
-        for (let i = 0; i < 4; i++) pedestrianManager?._spawn?.(true);
-        for (let i = 0; i < 4; i++) passengerManager?._spawnWaiter?.(0);
-        window.__kanoWorldSeed = true;
-      } catch (e) {}
-      showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
-      try {
-        let vb = document.getElementById('kano-ver-badge');
-        if (!vb) {
-          vb = document.createElement('div');
-          vb.id = 'kano-ver-badge';
-          vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
-          document.body.appendChild(vb);
-        }
-        vb.textContent = 'KANO KEKE · audit-v3';
-      } catch (e) {}
-
-      setTimeout(() => {
-        try {
-          showBanner('Dual road: stay RIGHT · oncoming is LEFT · Graphics menu if blurry');
-        } catch (e) {}
-      }, 3500);
-
+      showBanner('🚗 Drive! Hold ACCEL · ◀ ▶ steer');
     if (!localStorage.getItem('kano_drive_tips')) {
       localStorage.setItem('kano_drive_tips', '1');
       setTimeout(() => showBanner('◀ ▶ steer · ACCEL gas · BRAKE stop/reverse'), 2200);
@@ -2002,7 +1696,7 @@ window.__kanoFullFrame = function fullFrame() {
       if (keys['KeyA'] || keys['ArrowLeft']) steer = -1;
       if (keys['KeyD'] || keys['ArrowRight']) steer = 1;
       isHornActive = !!(input.horn);
-      if (keys['KeyH'] || keys['Space']) isHornActive = true; window.__kanoHornPulse = true;
+      if (keys['KeyH'] || keys['Space']) isHornActive = true;
       if (isHornActive) {
         try {
           let h = document.getElementById('kano-horn-flash');
@@ -2042,8 +1736,22 @@ window.__kanoFullFrame = function fullFrame() {
         const load = (passengerManager.onBoard?.length || 0) / Math.max(1, passengerManager.capacity || 3);
         if (load > 0.5 && throttle > 0) throttle *= 1 - load * 0.18;
       } catch (e) {}
-      // auto pull-over removed (was causing right drift)
-      if (Math.abs(steer) < 0.08) steer = 0;
+      // Soft pull-over toward nearest waiting passenger when slow
+      try {
+        if ((kekeController.currentSpeed || 0) < 6 && passengerManager.waiting?.length) {
+          let best = null, bestD = 25;
+          const pz = kekeGroup.position.z, px = kekeGroup.position.x;
+          for (const p of passengerManager.waiting) {
+            if (!p.mesh) continue;
+            const d = Math.hypot(p.mesh.position.x - px, p.mesh.position.z - pz);
+            if (d < bestD) { bestD = d; best = p; }
+          }
+          if (best?.mesh) {
+            const side = Math.sign(best.mesh.position.x - px) || 1;
+            steer = THREE.MathUtils.clamp(steer + side * 0.15, -1, 1);
+          }
+        }
+      } catch (e) {}
       kekeController.setInput(throttle, steer);
       kekeController.update(delta);
       // Idle curb wait (kano-run)
@@ -2104,8 +1812,6 @@ window.__kanoFullFrame = function fullFrame() {
         }
       } catch (e) {}
       try { roadsideLife?.update?.(kekeGroup.position.z); } catch (e) {}
-      try { window.__kanoKenney?.update?.(kekeGroup.position.z); } catch (e) {}
-      try { window.__kanoFlyovers?.update?.(kekeGroup.position.z); } catch (e) {}
       try {
         if (window.__kanoGameMode === 'race' || trafficManager.raceMode) {
           const place = trafficManager.getRacePlace?.() || 1;
@@ -2141,8 +1847,7 @@ window.__kanoFullFrame = function fullFrame() {
             try {
               const used = passengerManager.onBoard?.length || 0;
               const max = passengerManager.capacity || 3;
-              if (used >= max) showBanner('🪑 FULL LOAD — drive to gold pads');
-              else showBanner('🪑 Seats ' + used + '/' + max);
+              showBanner('🪑 Seats ' + used + '/' + max);
             } catch (e) {}
           }
           if (ev && ev.type === 'DROPOFF') {
@@ -2189,13 +1894,9 @@ window.__kanoFullFrame = function fullFrame() {
         });
       } catch (e) {}
       try {
-        collisionSystem.update?.(delta, (ev) => {
-          const msg = typeof ev === 'string' ? ev : (ev?.msg || '');
-          if (msg) showBanner(msg);
+        collisionSystem.update?.(delta, (msg) => {
+          showBanner(msg);
           try {
-            if (ev && typeof ev === 'object' && ev.shake) {
-              cameraRig.setShake?.(Math.min(0.25, ev.shake));
-            }
             if (navigator.vibrate && String(msg).toLowerCase().includes('crash')) {
               navigator.vibrate([40, 30, 40]);
             }
@@ -2291,18 +1992,14 @@ window.__kanoFullFrame = function fullFrame() {
           if (cond < 25 || heat > 80) status = 'CRIT';
           if ((fuelManager?.fuel ?? 100) < 15) status = 'LOW FUEL';
           const combo = passengerManager.combo || 0;
-          const drops = window.__kanoDrops || 0;
-          let extra = drops ? (' · ↓' + drops) : '';
+          let extra = '';
           if (window.__kanoTimeAttack > 0) {
             const s = Math.ceil(window.__kanoTimeAttack);
             const mm = Math.floor(s / 60);
             const ss = String(s % 60).padStart(2, '0');
-            extra += ' · ⏱' + mm + ':' + ss;
+            extra = ' · ⏱' + mm + ':' + ss;
           }
-          if (window.__kanoFuelChallenge) {
-            extra += ' · F' + Math.round(fuelManager?.fuel ?? 0) + '%';
-          }
-          strip.textContent = km + 'km · PAX ' + pax + '/' + cap + ' · x' + combo + ' · ' + status + ' · H' + heat + extra;
+          strip.textContent = km + 'km · PAX ' + pax + '/' + cap + ' · x' + combo + ' · ' + status + extra;
           try {
             const lives = missionManager?.lives ?? 3;
             const h = document.getElementById('kano-hearts');
@@ -2363,18 +2060,13 @@ window.__kanoFullFrame = function fullFrame() {
       }
 
       window.__kanoHeat = Math.max(0, (window.__kanoHeat || 0) - delta * 0.35);
-      if ((window.__kanoHeat || 0) > 70 && !(window.__heatWarn > performance.now())) {
-        window.__heatWarn = performance.now() + 20000;
-        showBanner('HEAT high — cool off, stop running KAROTA');
-      }
-
       window.__kanoPotholeT = (window.__kanoPotholeT || 0) + delta;
       if (window.__kanoPotholeT > 7 && (kekeController.currentSpeed || 0) > 10) {
         window.__kanoPotholeT = 0;
         const chance = window.__kanoPotholeHard ? 0.35 : 0.18;
         if (Math.random() < chance) {
           try {
-            cameraRig.setShake?.(0.2);
+            cameraRig.setShake?.(0.35);
             if (typeof maintenance !== 'undefined' && maintenance) {
               maintenance.tyreHealth = Math.max(20, (maintenance.tyreHealth || 100) - 8);
               maintenance.engineTemp = Math.min(120, (maintenance.engineTemp || 80) + 4);
@@ -2419,7 +2111,7 @@ window.__kanoFullFrame = function fullFrame() {
 
       // Real-life Kano ambient flavour
       window.__kanoLifeT = (window.__kanoLifeT || 0) + delta;
-      if (window.__kanoLifeT > (window.__kanoFreeRoam ? 55 : 42)) {
+      if (window.__kanoLifeT > 42) {
         window.__kanoLifeT = 0;
         const lines = [
           '📢 "Keke! Sabon Gari!"',
@@ -2547,12 +2239,8 @@ setTimeout(() => {
 }, 3000);
 
 window.addEventListener('resize', () => {
-  try {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    if (typeof composer !== 'undefined' && composer?.setSize) {
-      composer.setSize(window.innerWidth, window.innerHeight);
-    }
-  } catch (e) {}
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
 });
