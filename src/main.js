@@ -2383,7 +2383,16 @@ window.__kanoFullFrame = function fullFrame() {
         }
       }
 
-      window.__kanoHeat = Math.max(0, (window.__kanoHeat || 0) - delta * 0.35);
+      // Engine heat: cool when slow, climb when sustained high speed
+      try {
+        const spd = kekeController.currentSpeed || 0;
+        if (spd > 16) window.__kanoHeat = Math.min(100, (window.__kanoHeat || 0) + delta * 2.2);
+        else if (spd < 4) window.__kanoHeat = Math.max(0, (window.__kanoHeat || 0) - delta * 1.1);
+        else window.__kanoHeat = Math.max(0, (window.__kanoHeat || 0) - delta * 0.25);
+      } catch (e) {
+        window.__kanoHeat = Math.max(0, (window.__kanoHeat || 0) - delta * 0.35);
+      }
+
       if ((window.__kanoHeat || 0) > 70 && !(window.__heatWarn > performance.now())) {
         window.__heatWarn = performance.now() + 20000;
         showBanner('HEAT high — cool off, stop running KAROTA');
