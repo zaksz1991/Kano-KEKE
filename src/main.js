@@ -2217,7 +2217,14 @@ window.__kanoFullFrame = function fullFrame() {
         });
       } catch (e) {}
       try {
-        fuelManager.update?.(delta, (ev) => {
+        try {
+        const f = fuelManager?.fuel ?? 100;
+        if (f < 18 && f > 0 && !(window.__lowFuelTip > performance.now())) {
+          window.__lowFuelTip = performance.now() + 15000;
+          showBanner('⛽ LOW FUEL — find PMS (yellow on radar)');
+        }
+      } catch (e) {}
+      fuelManager.update?.(delta, (ev) => {
           if (ev?.msg) showBanner(ev);
           if (ev?.type === 'OUT_OF_FUEL' && !window.__fuelCrawl) {
             window.__fuelCrawl = true;
