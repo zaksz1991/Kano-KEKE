@@ -883,7 +883,7 @@ async function bootstrap() {
           vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
           document.body.appendChild(vb);
         }
-        vb.textContent = 'KANO KEKE · audit-v3';
+        vb.textContent = 'KANO KEKE · sim-v4';
       } catch (e) {}
 
       setTimeout(() => {
@@ -991,7 +991,7 @@ async function bootstrap() {
 
       cameraRig.update(delta, kekeController.currentSpeed);
       try { roadSystem.update?.(kekeGroup.position.z); } catch (e) {}
-      try { trafficManager.update?.(delta, false); } catch (e) {}
+      try { trafficManager.update?.(delta, !!(isHornActive || input.horn)); } catch (e) {}
       try { passengerManager.update?.(delta, showBanner); } catch (e) {}
       try {
         if (gameStarted && (window.__kanoPaxHunt || 0) < 2) {
@@ -1934,7 +1934,7 @@ async function bootstrap() {
           vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
           document.body.appendChild(vb);
         }
-        vb.textContent = 'KANO KEKE · audit-v3';
+        vb.textContent = 'KANO KEKE · sim-v4';
       } catch (e) {}
 
       setTimeout(() => {

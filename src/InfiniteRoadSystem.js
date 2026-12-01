@@ -106,14 +106,28 @@ export class InfiniteRoadSystem {
 
     // Asphalt – dual carriageway (photo: dark grey)
     const asphalt = new THREE.MeshStandardMaterial({
-      color: 0x353535,
-      roughness: 0.78,
-      metalness: 0.08,
+      color: 0x2f2f2f,
+      roughness: 0.88,
+      metalness: 0.04,
       map: this.roadTexture || null
     });
 
-    const yellow = new THREE.MeshBasicMaterial({ color: 0xffb300, depthWrite: false });
-    const white = new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false });
+    const yellow = new THREE.MeshBasicMaterial({
+      color: 0xffb300,
+      depthWrite: false,
+      depthTest: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    const white = new THREE.MeshBasicMaterial({
+      color: 0xf5f5f5,
+      depthWrite: false,
+      depthTest: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
     const dual = this.roadMode !== 'single';
 
     if (dual) {
@@ -147,18 +161,18 @@ export class InfiniteRoadSystem {
       for (const x of [-0.95, 0.95]) {
         const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, L * 0.96), yellow);
         yl.rotation.x = -Math.PI / 2;
-        yl.position.set(x, 0.04, 0);
+        yl.position.set(x, 0.055, 0); yl.renderOrder = 2;
         group.add(yl);
       }
       for (const x of [-8.7, 8.7]) {
         const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, L * 0.96), yellow);
         yl.rotation.x = -Math.PI / 2;
-        yl.position.set(x, 0.04, 0);
+        yl.position.set(x, 0.055, 0); yl.renderOrder = 2;
         group.add(yl);
       }
       for (const laneX of [-5.0, 5.0]) {
         for (let z = -L / 2 + 2; z < L / 2; z += 7) {
-          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3.0), white);
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3.0), white); dash.renderOrder = 2;
           dash.rotation.x = -Math.PI / 2;
           dash.position.set(laneX, 0.04, z);
           group.add(dash);
@@ -178,7 +192,7 @@ export class InfiniteRoadSystem {
       for (const x of [-5.5, 5.5]) {
         const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, L * 0.96), yellow);
         yl.rotation.x = -Math.PI / 2;
-        yl.position.set(x, 0.04, 0);
+        yl.position.set(x, 0.055, 0); yl.renderOrder = 2;
         group.add(yl);
       }
       for (const laneX of [-2.5, 0, 2.5]) {

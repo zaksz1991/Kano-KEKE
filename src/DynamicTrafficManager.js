@@ -97,40 +97,28 @@ export class DynamicTrafficManager {
   }
 
   _allPaths() {
-    const files = [
-      ['keke.glb', 'keke'],
-      ['okada.glb', 'okada'],
-      ['Mitsubishi_L200.glb', 'car'],
-      ['Car.glb', 'car'],
-      ['Taxi.glb', 'car'],
-      ['SUV.glb', 'car'],
-      ['police_car.glb', 'car'],
-      ['Police Car.glb', 'car'],
-      ['Police%20Car.glb', 'car'],
-      ['car_2.glb', 'car'],
-      ['Car-2.glb', 'car'],
-      ['sports_car.glb', 'car'],
-      ['sports_car2.glb', 'car'],
-      ['Sports Car.glb', 'car'],
-      ['Sports%20Car.glb', 'car'],
-      ['Sports Car-1.glb', 'car'],
-      ['Sports%20Car-1.glb', 'car'],
-      ['traffic_vehicle.glb', 'car'],
-      ['traffic_vehicle (2).glb', 'car'],
-      ['traffic_vehicle%20(2).glb', 'car'],
-      ['Car-2.glb', 'car']
+    // Prefer real on-disk / GitHub names first (fast success)
+    const priority = [
+      { path: '/assets/models/keke.glb', kind: 'keke' },
+      { path: '/assets/models/okada.glb', kind: 'okada' },
+      { path: '/assets/models/traffic_vehicle.glb', kind: 'car' },
+      { path: '/assets/models/Mitsubishi_L200.glb', kind: 'car' },
+      { path: '/assets/models/Car.glb', kind: 'car' },
+      { path: '/assets/models/Taxi.glb', kind: 'car' },
+      { path: '/assets/models/SUV.glb', kind: 'car' },
+      { path: '/assets/models/police_car.glb', kind: 'car' },
+      { path: '/assets/models/car_2.glb', kind: 'car' },
+      { path: '/assets/models/sports_car.glb', kind: 'car' },
+      { path: '/assets/models/sports_car2.glb', kind: 'car' },
+      { path: '/assets/models/vehicles/keke.glb', kind: 'keke' },
+      { path: '/assets/models/vehicles/okada.glb', kind: 'okada' },
+      { path: '/assets/models/vehicles/Car.glb', kind: 'car' },
+      { path: '/assets/models/vehicles/Mitsubishi_L200.glb', kind: 'car' },
+      { path: '/assets/models/traffic_vehicle%20(2).glb', kind: 'car' },
+      { path: '/assets/models/Police%20Car.glb', kind: 'car' },
+      { path: '/assets/models/Car-2.glb', kind: 'car' }
     ];
-    const folders = ['', 'vehicles/', 'world/', 'characters/'];
-    const out = [];
-    for (const [file, kind] of files) {
-      for (const f of folders) {
-        out.push({ path: '/assets/models/' + f + file, kind });
-        if (file.includes(' ')) {
-          out.push({ path: '/assets/models/' + f + encodeURIComponent(file), kind });
-        }
-      }
-    }
-    return out;
+    return priority;
   }
 
   async loadRealModels() {
