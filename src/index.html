@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="description" content="KANO KEKE – Drive a NAPEP across Kano. Pick up passengers, dodge KAROTA, manage fuel. Free 3D life sim." />
+  <meta property="og:title" content="KANO KEKE" />
+  <meta property="og:description" content="3D Keke Driver Life Simulator – Kano, Nigeria" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <title>KANO KEKE</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0a0a0f;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none; -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+
+    }
+    #webgl-canvas {
+      width: 100vw; height: 100vh; display: block;
+      image-rendering: auto;
+    }
+    .hud-box, #kano-speed-big, #kano-life-strip, #mission-hud-live, .btn-menu {
+      -webkit-font-smoothing: antialiased;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 1px #000;
+    }
+    #kano-speed-big {
+      font-size: clamp(26px, 7vw, 34px) !important;
+      letter-spacing: 0.5px;
+    }
+    #kano-life-strip {
+      font-size: clamp(11px, 2.8vw, 13px) !important;
+      font-weight: 800 !important;
+    }
+
+
+    /* ---- START PAGE (9ja Roam inspired) ---- */
+    #intro-flow {
+      position: absolute; inset: 0; z-index: 110;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 28px 20px 32px;
+      background:
+        radial-gradient(ellipse at 30% 20%, rgba(255,180,0,0.18), transparent 50%),
+        linear-gradient(180deg, rgba(6,8,16,0.35) 0%, rgba(6,8,16,0.95) 70%);
+      color: #fff;
+    }
+    #intro-flow.hidden { display: none; }
+    .intro-kicker {
+      font-size: 11px; letter-spacing: 3px; color: #00e5ff; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .intro-title {
+      font-size: clamp(28px, 8vw, 40px); font-weight: 900; line-height: 1.15; margin: 0 0 10px;
+    }
+    .intro-title em { color: #ffcc00; font-style: normal; }
+    .intro-body {
+      font-size: 14px; line-height: 1.5; color: #cfd8dc; max-width: 420px; margin-bottom: 18px;
+    }
+    .intro-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .intro-tags span {
+      font-size: 10px; letter-spacing: 1px; font-weight: 800;
+      padding: 6px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    }
+    .intro-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .intro-dots { display: flex; gap: 6px; }
+    .intro-dots i {
+      width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.25);
+    }
+    .intro-dots i.on { background: #ffcc00; }
+    #intro-continue {
+      border: none; border-radius: 12px; padding: 14px 22px;
+      background: #ffcc00; color: #111; font-weight: 900; font-size: 14px; cursor: pointer;
+      letter-spacing: 1px;
+    }
+    #intro-skip {
+      background: transparent; border: none; color: #90a4ae; font-size: 12px; cursor: pointer;
+      margin-top: 10px; text-decoration: underline;
+    }
+
+    /* ---- START PAGE ---- */
+    #main-menu-overlay {
+      position: absolute; inset: 0; z-index: 100;
+      display: flex; flex-direction: column;
+      justify-content: space-between; align-items: center;
+      padding: 24px 16px 20px;
+      background:
+        linear-gradient(180deg, rgba(10,10,18,0.55) 0%, rgba(10,10,18,0.92) 100%);
+      color: #fff; text-align: center; overflow-y: auto;
+      pointer-events: auto;
+    }
+
+    .hero {
+      margin-top: 12px;
+    }
+    .game-title {
+      margin: 0;
+      font-size: clamp(42px, 12vw, 64px);
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #ffcc00;
+      text-shadow: 0 0 28px rgba(255,204,0,0.55), 3px 3px 0 #000;
+      line-height: 1;
+    }
+    .game-subtitle {
+      margin-top: 8px;
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #00e5ff;
+    }
+    .dev-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 14px;
+      padding: 6px 16px;
+      background: rgba(20,20,28,0.85);
+      border: 1px solid rgba(255,204,0,0.35);
+      border-radius: 999px;
+      font-size: 12px; color: #ccc;
+    }
+    .dev-pill a { color: #ffcc00; font-weight: 700; text-decoration: none; }
+
+    .panel {
+      width: min(360px, 100%);
+      margin: 12px 0;
+      padding: 14px;
+      background: rgba(12,12,20,0.82);
+      border: 1px solid rgba(255,204,0,0.25);
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+    }
+    .panel-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: #00e5ff;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .field {
+      margin-bottom: 12px; text-align: left;
+    }
+    .field:last-child { margin-bottom: 0; }
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      background: #1a1a24;
+      color: #ffcc00;
+      border: 1px solid rgba(255,204,0,0.4);
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23ffcc00' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+
+    .menu-buttons {
+      width: min(360px, 100%);
+      display: flex; flex-direction: column; gap: 10px;
+      margin-bottom: 8px;
+    }
+    .btn-menu {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 50px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .btn-menu:active { transform: scale(0.97); }
+    #start-game-btn {
+      background: linear-gradient(135deg, #ffcc00, #ff9800);
+      color: #000;
+      box-shadow: 0 0 24px rgba(255,152,0,0.45);
+    }
+    #daily-claim-btn {
+      background: linear-gradient(135deg, #00bcd4, #006064);
+      color: #fff;
+      font-size: 13px;
+      padding: 12px;
+    }
+
+    .footer-meta {
+      font-size: 11px;
+      color: #666;
+      margin-top: 4px;
+    }
+    .footer-meta .pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #90a4ae;
+    }
+
+    /* HUD */
+    .hud-box {
+      position: absolute; z-index: 40;
+      background: rgba(0,0,0,0.65);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #fff; font-size: 13px;
+      pointer-events: none;
+      display: none;
+    }
+    #top-left-hud { top: 12px; left: 12px; }
+    #top-right-hud { top: 12px; right: 12px; text-align: right; }
+    .bar-bg { width: 120px; height: 8px; background: #333; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; width: 100%; background: #4CAF50; }
+
+    #notification-banner {
+      position: absolute; top: 100px; width: 100%; text-align: center;
+      z-index: 50; pointer-events: none;
+      opacity: 0; transform: translateY(-12px);
+      transition: opacity 0.35s, transform 0.35s;
+    }
+    #banner-text {
+      display: inline-block;
+      background: rgba(0,0,0,0.88);
+      color: #ffcc00;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 2px solid #ffcc00;
+      font-weight: 700; font-size: 14px;
+    }
+
+    #shop-modal {
+      position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
+      width: min(360px, 92vw);
+      background: rgba(15,15,20,0.96); color: #fff;
+      padding: 20px; border-radius: 12px;
+      border: 2px solid #ffcc00; display: none; z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="webgl-canvas"></canvas>
+
+  
+  <!-- 9ja-style intro carousel -->
+  <div id="intro-flow">
+    <div class="intro-kicker" id="intro-kicker">01 · THE STREET</div>
+    <h2 class="intro-title" id="intro-title">Kano, <em>from the NAPEP seat.</em></h2>
+    <p class="intro-body" id="intro-body">Load passengers, work the dual carriageway, and survive KAROTA — a living keke life sim on Kano roads.</p>
+    <div class="intro-tags" id="intro-tags">
+      <span>3D KEKE</span><span>DAY · NIGHT</span><span>KANO ROUTES</span>
+    </div>
+    <div class="intro-nav">
+      <div class="intro-dots" id="intro-dots"><i class="on"></i><i></i><i></i></div>
+      <button type="button" id="intro-continue">CONTINUE →</button>
+    </div>
+    <button type="button" id="intro-skip">Skip intro</button>
+  </div>
+
+<div id="main-menu-overlay">
+    <div class="hero">
+      <h1 class="game-title">KANO KEKE</h1>
+      <div class="game-subtitle">KANO · NAPEP LIFE</div>
+      <p style="margin:10px auto 0;max-width:320px;font-size:13px;line-height:1.45;color:#b0bec5;">Drive. Load. Negotiate. Survive the shift.</p>
+      <div id="kano-version-badge" style="margin-top:6px;font:600 10px system-ui;letter-spacing:1px;color:#80cbc4;">v2.1 · FREE</div>
+      <div class="dev-pill">
+        <div style="margin-top:4px;font-size:11px;color:#aaa;">by <a href="https://twitter.com/iamzaksz" target="_blank" rel="noopener">Hassan Zakariya · @iamzaksz</a></div>
+      </div>
+    </div>
+
+    <div class="panel" id="selection-panel">
+      <div class="field">
+        <div class="panel-label">Driver</div>
+        <select id="driver-select">
+          <option value="ruffneck" selected>RuffNeck — Street King</option>
+          <option value="bello">Bello "Maza Bawa"</option>
+          <option value="sani">Sani "Dan Ladi"</option>
+          <option value="zainab">Zainab "Kano Queen"</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="panel-label">Kano Route</div>
+        <select id="route-select">
+          <option value="1" selected>Sabon Gari Market → Bata Junction</option>
+          <option value="2">Kofar Nasarawa → Government House</option>
+          <option value="3">Farm Centre → Trade Fair</option>
+          <option value="4">Central Mosque → Kofar Mata</option>
+          <option value="5">France Road → Sabon Gari</option>
+          <option value="6">Emir's Palace → Shahuchi</option>
+          <option value="7">KUST Wudil → Tarauni</option>
+          <option value="8">BUK Old Campus → New Campus</option>
+          <option value="11">Yankaba → Hadejia Road</option>
+          <option value="13">Hotoro → Maiduguri Roundabout</option>
+          <option value="18">Airport (MAKIA) → Nomansland</option>
+          <option value="22">Zoo Road → Ado Bayero Mall</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="panel-label">Keke</div>
+        <select id="keke-select">
+          <option value="standard_yellow">Classic TVS King (Yellow)</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="panel-label">Road</div>
+        <select id="road-mode-select">
+          <option value="dual" selected>Two-way dual carriageway</option>
+          <option value="single">One-way (3 lanes)</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="panel-label">Mode</div>
+        <select id="game-mode-select">
+          <option value="career" selected>Career Shift</option>
+          <option value="time_attack">Time Attack · 3 min</option>
+          <option value="match_drop">Match Drop</option>
+          <option value="potholes">Potholes Challenge</option>
+          <option value="fuel_challenge">Fuel Challenge</option>
+          <option value="free_roam">Free Roam</option>
+          <option value="naija_hausa">Naija Challenge · Hausa</option>
+          <option value="naija_yoruba">Naija Challenge · Yoruba</option>
+          <option value="naija_igbo">Naija Challenge · Igbo</option>
+          <option value="race">Keke Race · NAPEP</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="panel-label">Graphics</div>
+        <select id="graphics-select">
+          <option value="balanced" selected>Balanced (sharp + smooth)</option>
+          <option value="high">High (max sharpness)</option>
+          <option value="fast">Fast (better FPS)</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="panel-label">Tutorial</div>
+        <select id="tutorial-select">
+          <option value="off" selected>Off</option>
+          <option value="on">Show tips (first shift)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="menu-buttons">
+      <div id="kano-run-features" style="width:min(360px,100%);margin:8px 0;padding:10px 12px;background:rgba(0,0,0,0.55);border:1px solid rgba(0,229,255,0.25);border-radius:12px;font-size:11px;line-height:1.45;color:#b0bec5;text-align:left;">
+        <b style="color:#00e5ff;">Kano Run systems</b><br/>
+        Gold drop pads · Near miss · Heat · Condition · Combo · Bank · Radio (R)<br/>
+        Modes: Time Attack · Match Drop · Potholes · Fuel · Free Roam · Race · Naija
+      </div>
+      <button id="daily-claim-btn" class="btn-menu" type="button">Daily Reward</button>
+      <button id="start-game-btn" class="btn-menu" type="button">ENTER KANO · START SHIFT</button>
+      <div class="footer-meta">
+        <div class="pill">1.0.0-rc1 · COMMERCIAL CANDIDATE · GLB ONLY</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="top-left-hud" class="hud-box">
+    <div>ROUTE: <span id="route-name-display" style="color:#ffcc00;">Sabon Gari</span></div>
+    <div>TIME: <span id="clock-display">06:00 AM</span></div>
+    <div>SPEED: <span id="speed-display">0</span> km/h</div>
+    <div style="margin-top:6px;">FUEL (PMS):</div>
+    <div class="bar-bg"><div id="fuel-bar" class="bar-fill"></div></div>
+  </div>
+
+  <div id="top-right-hud" class="hud-box">
+    <div style="font-size:22px;font-weight:bold;color:#4CAF50;">CASH: ₦<span id="earnings">1500</span></div>
+    <div style="font-size:12px;color:#00ffff;margin-top:6px;">RADIO [R]: <span id="radio-display">OFF</span></div>
+  </div>
+
+  <div id="notification-banner"><span id="banner-text">Welcome to Kano Run!</span></div>
+
+  <div id="shop-modal">
+    <h3 style="margin-top:0;color:#ffcc00;text-align:center;">Garajin Keke Shop</h3>
+    <button id="buy-neon" style="width:100%;margin-bottom:8px;padding:10px;background:#222;color:#00ffff;border:1px solid #00ffff;border-radius:6px;">Neon Underglow — ₦3,500</button>
+    <button id="buy-subwoofer" style="width:100%;margin-bottom:8px;padding:10px;background:#222;color:#ff9800;border:1px solid #ff9800;border-radius:6px;">Subwoofer — ₦5,000</button>
+    <button id="buy-bumper" style="width:100%;margin-bottom:8px;padding:10px;background:#222;color:#4CAF50;border:1px solid #4CAF50;border-radius:6px;">Steel Bumper — ₦6,500</button>
+    <button id="close-shop" style="width:100%;padding:8px;background:#444;color:#fff;border:none;border-radius:6px;">Close</button>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+
+  <script>
+    (function () {
+      const slides = [
+        {
+          k: '01 · THE STREET',
+          t: 'Kano, <em>from the NAPEP seat.</em>',
+          b: 'Load passengers, work the dual carriageway, and survive KAROTA — a living keke life sim on Kano roads.',
+          tags: ['3D KEKE', 'DAY · NIGHT', 'KANO ROUTES']
+        },
+        {
+          k: '02 · THE DRIVE',
+          t: 'Every fare. <em>Every risk.</em>',
+          b: 'Steer, accelerate, reverse. Green pad to board, gold pad to drop. Fuel, heat, and condition matter.',
+          tags: ['DRIVE', 'PASSENGERS', 'KAROTA']
+        },
+        {
+          k: '03 · THE HUSTLE',
+          t: 'Build your <em>shift.</em>',
+          b: 'Earn fares, bank cash, clear missions, race other NAPEP, and climb Naija Rank.',
+          tags: ['EARN', 'MISSIONS', 'RANK']
+        }
+      ];
+      let i = 0;
+      const flow = document.getElementById('intro-flow');
+      const menu = document.getElementById('main-menu-overlay');
+      function paint() {
+        const s = slides[i];
+        document.getElementById('intro-kicker').textContent = s.k;
+        document.getElementById('intro-title').innerHTML = s.t;
+        document.getElementById('intro-body').textContent = s.b;
+        document.getElementById('intro-tags').innerHTML = s.tags.map(t => '<span>' + t + '</span>').join('');
+        document.querySelectorAll('#intro-dots i').forEach((d, n) => d.classList.toggle('on', n === i));
+        document.getElementById('intro-continue').textContent = i < slides.length - 1 ? 'CONTINUE →' : 'ENTER SETUP →';
+      }
+      function closeIntro() {
+        try { localStorage.setItem('kano_intro_seen_v1', '1'); } catch (e) {}
+        if (flow) flow.classList.add('hidden');
+      }
+      try {
+        if (localStorage.getItem('kano_intro_seen_v1') === '1') closeIntro();
+      } catch (e) {}
+      document.getElementById('intro-continue')?.addEventListener('click', () => {
+        if (i < slides.length - 1) { i++; paint(); }
+        else closeIntro();
+      });
+      document.getElementById('intro-skip')?.addEventListener('click', closeIntro);
+      paint();
+    })();
+  </script>
+</body>
+</html>

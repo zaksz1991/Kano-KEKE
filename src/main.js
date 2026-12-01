@@ -770,6 +770,15 @@ async function bootstrap() {
       } catch (e) {}
       if (loaded.length) showBanner('✅ Assets: ' + loaded.join(', '));
       else showBanner('⚠️ No GLBs loaded — check public/assets/models on Vercel');
+      try {
+        window.__kanoRC = {
+          version: '1.0.0-rc1',
+          loaded: loaded.slice(),
+          traffic: trafficManager.loadedCount || 0,
+          time: Date.now()
+        };
+        console.log('[RC1]', window.__kanoRC);
+      } catch (e) {}
     } catch (e) {
       console.error('applyModels', e);
       showBanner('Model load error — see console');
@@ -883,7 +892,7 @@ async function bootstrap() {
           vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
           document.body.appendChild(vb);
         }
-        vb.textContent = 'KANO KEKE · sim-v4';
+        vb.textContent = 'KANO KEKE · 1.0.0-rc1';
       } catch (e) {}
 
       setTimeout(() => {
@@ -1727,6 +1736,8 @@ async function bootstrap() {
 
   // Start shift
   window.__kanoStartShift = () => {
+    // RC1 ensure models on start
+    try { window.__kanoApplyModels?.(); } catch (e) {}
     if (window.__kanoStarting) return;
     if (gameStarted && (flow?.state === 'DRIVING' || flow?.engineStarted)) return;
     window.__kanoStarting = true;
@@ -1934,7 +1945,7 @@ async function bootstrap() {
           vb.style.cssText = 'position:fixed;top:8px;right:8px;z-index:95;font:700 10px system-ui;color:#90a4ae;background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;pointer-events:none;';
           document.body.appendChild(vb);
         }
-        vb.textContent = 'KANO KEKE · sim-v4';
+        vb.textContent = 'KANO KEKE · 1.0.0-rc1';
       } catch (e) {}
 
       setTimeout(() => {
@@ -2544,6 +2555,8 @@ bootstrap().catch((e) => {
   }
   if (typeof window.__kanoStartShift !== 'function') {
     window.__kanoStartShift = () => {
+    // RC1 ensure models on start
+    try { window.__kanoApplyModels?.(); } catch (e) {}
       try {
         gameStarted = true;
         const menu = document.getElementById('main-menu-overlay');
@@ -2568,6 +2581,8 @@ setTimeout(() => {
   if (b) { b.disabled = false; b.style.opacity = '1'; b.textContent = 'Start Shift'; }
   if (typeof window.__kanoStartShift !== 'function') {
     window.__kanoStartShift = () => {
+    // RC1 ensure models on start
+    try { window.__kanoApplyModels?.(); } catch (e) {}
       gameStarted = true;
       const menu = document.getElementById('main-menu-overlay');
       if (menu) menu.style.display = 'none';
