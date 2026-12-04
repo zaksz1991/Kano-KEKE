@@ -658,7 +658,7 @@ async function bootstrap() {
   try { roadSystem.init(); } catch (e) { console.warn('road', e); }
 
   const landmarkManager = new KanoLandmarkManager(scene, assetManager);
-  /* landmarks off at boot */
+  window.__kanoLandmarks = landmarkManager;
 
   const trafficManager = new DynamicTrafficManager(scene, kekeController, assetManager);
   if (isMobile) {
@@ -805,6 +805,10 @@ window.__kanoApplyModels = async function applyModels() {
         const _pedMs = Math.round(performance.now() - _pedT0);
         if (pedestrianManager.template) loaded.push('peds ' + _pedMs + 'ms');
         else loaded.push('peds fail ' + _pedMs + 'ms');
+      } catch (e) {}
+      try {
+        await landmarkManager.init?.();
+        if (landmarkManager.ready) loaded.push('landmarks×' + (landmarkManager.landmarks?.length || 0));
       } catch (e) {}
       try {
         await window.__kanoKenney?.init?.();
@@ -1056,6 +1060,7 @@ window.__kanoApplyModels = async function applyModels() {
 
       cameraRig.update(delta, kekeController.currentSpeed);
       try { roadSystem.update?.(kekeGroup.position.z); } catch (e) {}
+      try { landmarkManager.update?.(kekeGroup.position.z, showBanner); } catch (e) {}
       try { trafficManager.update?.(delta, !!(isHornActive || input.horn)); } catch (e) {}
       try { passengerManager.update?.(delta, showBanner); } catch (e) {}
       try {
@@ -2161,6 +2166,7 @@ window.__kanoFullFrame = function fullFrame() {
       cameraRig.update(delta, kekeController.currentSpeed);
 
       try { roadSystem.update?.(kekeGroup.position.z); } catch (e) {}
+      try { landmarkManager.update?.(kekeGroup.position.z, showBanner); } catch (e) {}
       try { trafficManager.update?.(delta, isHornActive); } catch (e) {}
       // Near-miss skill (kano-run style)
       try {

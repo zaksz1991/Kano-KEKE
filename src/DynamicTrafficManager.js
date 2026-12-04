@@ -97,8 +97,8 @@ export class DynamicTrafficManager {
   }
 
   _allPaths() {
-    // Prefer real on-disk / GitHub names first (fast success)
-    const priority = [
+    // All vehicle GLBs present in repo + GitHub optional names
+    return [
       { path: '/assets/models/keke.glb', kind: 'keke' },
       { path: '/assets/models/okada.glb', kind: 'okada' },
       { path: '/assets/models/traffic_vehicle.glb', kind: 'car' },
@@ -112,13 +112,13 @@ export class DynamicTrafficManager {
       { path: '/assets/models/sports_car2.glb', kind: 'car' },
       { path: '/assets/models/vehicles/keke.glb', kind: 'keke' },
       { path: '/assets/models/vehicles/okada.glb', kind: 'okada' },
-      { path: '/assets/models/vehicles/Car.glb', kind: 'car' },
       { path: '/assets/models/vehicles/Mitsubishi_L200.glb', kind: 'car' },
-      { path: '/assets/models/traffic_vehicle%20(2).glb', kind: 'car' },
-      { path: '/assets/models/Police%20Car.glb', kind: 'car' },
-      { path: '/assets/models/Car-2.glb', kind: 'car' }
+      { path: '/assets/models/vehicles/Car.glb', kind: 'car' },
+      { path: '/assets/models/vehicles/Taxi.glb', kind: 'car' },
+      { path: '/assets/models/vehicles/SUV.glb', kind: 'car' },
+      { path: '/assets/models/vehicles/police_car.glb', kind: 'car' },
+      { path: '/assets/models/traffic_vehicle%20(2).glb', kind: 'car' }
     ];
-    return priority;
   }
 
   async loadRealModels() {
