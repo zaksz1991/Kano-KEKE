@@ -678,7 +678,62 @@ async function bootstrap() {
 
   // Preload in background so first Start is faster
   setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 400);
-  window.__kanoApplyModels = async function applyModels() {
+  
+  // RC: one-tap asset health
+  window.__kanoAssetHealth = async () => {
+    try {
+      showBanner('Checking GLBs…');
+      const paths = [
+        '/assets/models/keke.glb',
+        '/assets/models/okada.glb',
+        '/assets/models/traffic_vehicle.glb',
+        '/assets/models/Mitsubishi_L200.glb',
+        '/assets/models/pedestrian.glb',
+        '/assets/models/women_in_hijab.glb',
+        '/assets/models/Car.glb',
+        '/assets/models/Taxi.glb',
+        '/assets/models/SUV.glb',
+        '/assets/models/police_car.glb'
+      ];
+      const ok = [];
+      const bad = [];
+      for (const p of paths) {
+        const t0 = performance.now();
+        try {
+          const r = await fetch(p, { method: 'HEAD', cache: 'no-store' });
+          const ms = Math.round(performance.now() - t0);
+          if (r.ok) ok.push(p.split('/').pop() + ' ' + ms + 'ms');
+          else bad.push(p.split('/').pop() + ' ' + r.status);
+        } catch (e) {
+          bad.push(p.split('/').pop() + ' ERR');
+        }
+      }
+      const msg =
+        'GLB OK ' + ok.length + '/' + paths.length +
+        (ok.length ? ' · ' + ok.slice(0, 4).join(', ') : '') +
+        (bad.length ? ' · FAIL ' + bad.slice(0, 3).join(', ') : '');
+      showBanner(msg);
+      console.log('[AssetHealth]', { ok, bad });
+      try {
+        window.__kanoRC = Object.assign({}, window.__kanoRC || {}, {
+          healthOk: ok,
+          healthBad: bad,
+          healthAt: Date.now()
+        });
+      } catch (e) {}
+    } catch (e) {
+      showBanner('Asset check failed — see console');
+      console.warn(e);
+    }
+  };
+  try {
+    document.getElementById('asset-health-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.__kanoAssetHealth?.();
+    });
+  } catch (e) {}
+
+window.__kanoApplyModels = async function applyModels() {
     if (window.__kanoModelsLoading) return;
     window.__kanoModelsLoading = true;
     try {

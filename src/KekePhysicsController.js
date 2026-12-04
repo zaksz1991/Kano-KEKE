@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Audit v3 — stable NAPEP drive: correct lean, no double-speed, clean lateral
+ * NAPEP physics — left/right match controls (inverted lateral fixed)
  */
 export class KekePhysicsController {
   constructor(group) {
@@ -23,7 +23,8 @@ export class KekePhysicsController {
 
   setInput(throttle, steer) {
     this.throttleInput = THREE.MathUtils.clamp(Number(throttle) || 0, -1, 1);
-    this.steerInput = THREE.MathUtils.clamp(Number(steer) || 0, -1, 1);
+    // Negate steer: UI left (-1) was moving vehicle right — flip once here
+    this.steerInput = -THREE.MathUtils.clamp(Number(steer) || 0, -1, 1);
   }
 
   update(dt) {
@@ -66,7 +67,7 @@ export class KekePhysicsController {
     this.group.position.x += this.lateral * dt;
     this.group.position.z += this.velocity * dt;
 
-    // Lean with steer (left = lean left)
+    // Lean into the same direction as movement
     const targetLean = this.steerInput * 0.075 * Math.min(1, this.currentSpeed / 12);
     this.lean += (targetLean - this.lean) * Math.min(1, 7 * dt);
     if (Math.abs(this.lean) < 0.002) this.lean = 0;
