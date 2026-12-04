@@ -750,6 +750,7 @@ window.__kanoApplyModels = async function applyModels() {
 
     try {
       assetManager.enableNetwork?.();
+      assetManager.allowNetwork = true;
       const loaded = [];
       const _kekeT0 = performance.now();
       let km = null;

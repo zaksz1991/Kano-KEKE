@@ -58,54 +58,94 @@ export class PassengerManager {
   }
 
   async initModels() {
-    if (!this.assets || !this.assets.allowNetwork) return;
+    // Always try GLBs — do not gate on allowNetwork (that blocked all pax models)
+    if (!this.assets) return;
     try {
+      this.assets.enableNetwork?.();
+    } catch (e) {}
+    const normalize = (root) => {
+      if (!root) return root;
+      try {
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(root);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        root.position.x -= center.x;
+        root.position.z -= center.z;
+        root.position.y -= box.min.y;
+        const h = Math.max(size.y, 0.01);
+        root.scale.multiplyScalar(1.75 / h);
+        root.updateMatrixWorld(true);
+        const box2 = new THREE.Box3().setFromObject(root);
+        root.position.y -= box2.min.y;
+      } catch (e) {}
+      return root;
+    };
+    try {
+      this.pedModel = null;
       for (const path of [
-        ASSET_MANIFEST.characters?.pedestrian,
         '/assets/models/pedestrian.glb',
         '/assets/models/characters/pedestrian.glb',
-        '/assets/models/women_in_hijab.glb'
-      ].filter(Boolean)) {
-        this.pedModel = await this.assets.loadGLB(path, { scale: 1.25, timeoutMs: 12000 });
-        if (this.pedModel) break;
+        '/assets/models/vehicles/pedestrian.glb'
+      ]) {
+        const t0 = performance.now();
+        const mesh = await this.assets.loadGLB(path, { scale: 1, timeoutMs: 18000 });
+        const ms = Math.round(performance.now() - t0);
+        if (mesh) {
+          this.pedModel = normalize(mesh);
+          console.log('[Passengers] OK', path, ms + 'ms');
+          break;
+        }
+        console.warn('[Passengers] miss', path, ms + 'ms');
       }
-      if (this.pedModel) {
-        console.log('[Passengers] pedestrian.glb ready');
-        // Upgrade existing waiters
+      this.hijabModel = null;
+      for (const path of [
+        '/assets/models/women_in_hijab.glb',
+        '/assets/models/characters/women_in_hijab.glb'
+      ]) {
+        const t0 = performance.now();
+        const mesh = await this.assets.loadGLB(path, { scale: 1, timeoutMs: 20000 });
+        const ms = Math.round(performance.now() - t0);
+        if (mesh) {
+          this.hijabModel = normalize(mesh);
+          console.log('[Passengers] hijab OK', path, ms + 'ms');
+          break;
+        }
+        console.warn('[Passengers] hijab miss', path, ms + 'ms');
+      }
+      if (this.pedModel || this.hijabModel) {
+        // Replace any non-GLB waiters with real models
         this.waiting.forEach((p) => {
           try {
             if (!p.mesh || p.mesh.userData.isGlb) return;
             const pos = p.mesh.position.clone();
+            const rotY = p.mesh.rotation.y;
             const parent = p.mesh.parent;
-            const glb = this.pedModel.clone(true);
+            const src = this.hijabModel && Math.random() < 0.4 ? this.hijabModel : this.pedModel;
+            if (!src) return;
+            const glb = src.clone(true);
             glb.position.copy(pos);
+            glb.rotation.y = rotY;
             glb.userData.isGlb = true;
-            // keep pad/flag from old group if group
             if (parent) {
               parent.remove(p.mesh);
               parent.add(glb);
+            } else {
+              this.scene.remove(p.mesh);
+              this.scene.add(glb);
             }
             p.mesh = glb;
           } catch (e) {}
         });
-        this.pedModel.traverse((n) => {
-          if (!n.isMesh || !n.material) return;
-          const mats = Array.isArray(n.material) ? n.material : [n.material];
-          mats.forEach((m) => {
-            if (!m) return;
-            if (m.map) {
-              try {
-                m.map.colorSpace = THREE.SRGBColorSpace;
-              } catch (e) {}
-            }
-            if (m.emissive) {
-              m.emissive.setHex(0x222222);
-              m.emissiveIntensity = 0.25;
-            }
-            m.needsUpdate = true;
-          });
-        });
-        console.log('[Passengers] pedestrian.glb ready');
+        // Seed waiters if empty
+        if (this.waiting.length < 3) {
+          const z = this.keke?.group?.position.z || 0;
+          for (let i = 0; i < 5; i++) this._spawnWaiter(z + 10 + i * 14);
+        }
+      } else {
+        console.warn('[Passengers] NO pedestrian GLB loaded');
       }
     } catch (e) {
       console.warn('[Passengers] load fail', e);
