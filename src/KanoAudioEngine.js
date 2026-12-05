@@ -20,12 +20,10 @@ export class KanoAudioEngine {
     this.stations = [
       { name: 'OFF', freq: 0 },
       { name: 'Freedom Radio 99.5', freq: 196 },
-      { name: 'Arewa Radio 93.1', freq: 220 },
-      { name: 'Rahma Radio 97.3', freq: 247 },
-      { name: 'Kano FM 89.3', freq: 165 },
-      { name: 'Cool FM Kano', freq: 294 },
-      { name: 'Vision FM 92.1', freq: 185 },
-      { name: 'Express Radio 90.3', freq: 260 }
+      { name: 'Arewa Radio 93.1', freq: 247 },
+      { name: 'Rahma Radio 97.3', freq: 165 },
+      { name: 'Kano FM 89.3', freq: 294 },
+      { name: 'Cool FM Kano', freq: 330 }
     ];
   }
 
@@ -104,10 +102,10 @@ export class KanoAudioEngine {
       this.ready = true;
 
       // Load real samples in background
-      if (false) this._loadBuffer('/assets/models/audio/engine.mp3').then((buf) => {
+      this._loadBuffer('/assets/models/audio/engine.mp3').then((buf) => {
         this.engineBuf = buf;
       });
-      if (false) this._loadBuffer('/assets/models/audio/horn.mp3').then((buf) => {
+      this._loadBuffer('/assets/models/audio/horn.mp3').then((buf) => {
         this.hornBuf = buf;
       });
     } catch (e) {
@@ -145,7 +143,7 @@ export class KanoAudioEngine {
         const src = this.ctx.createBufferSource();
         const g = this.ctx.createGain();
         src.buffer = this.hornBuf;
-        g.gain.value = 1.0;
+        g.gain.value = 0.9;
         src.connect(g);
         g.connect(this.ctx.destination);
         src.start(0);
@@ -161,7 +159,7 @@ export class KanoAudioEngine {
       osc.type = 'square';
       osc.frequency.setValueAtTime(420, t);
       osc.frequency.exponentialRampToValueAtTime(280, t + 0.25);
-      g.gain.setValueAtTime(0.35, t);
+      g.gain.setValueAtTime(0.12, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
       osc.connect(g);
       g.connect(this.ctx.destination);
@@ -190,16 +188,20 @@ export class KanoAudioEngine {
   }
 
   toggleRadio() {
-    // Radio removed – no synthetic tone
-    this.radioOn = false;
-    if (this.radioGain && this.ctx) {
-      try { this.radioGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05); } catch (e) {}
+    this._init();
+    this._resume();
+    this.stationIndex = (this.stationIndex + 1) % this.stations.length;
+    const st = this.stations[this.stationIndex];
+    this.radioOn = st.freq > 0;
+    if (this.radioGain && this.radioOsc && this.ctx) {
+      if (this.radioOn) {
+        this.radioOsc.frequency.setTargetAtTime(st.freq, this.ctx.currentTime, 0.05);
+        this.radioGain.gain.setTargetAtTime(0.05, this.ctx.currentTime, 0.08);
+      } else {
+        this.radioGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+      }
     }
-    return 'OFF';
-  }
-
-  cycleRadio() {
-    return this.toggleRadio();
+    return st.name;
   }
 
   updateEngine(speed, maxSpeed = 26) {
