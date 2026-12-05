@@ -661,6 +661,8 @@ async function bootstrap() {
   window.__kanoLandmarks = landmarkManager;
 
   const trafficManager = new DynamicTrafficManager(scene, kekeController, assetManager);
+  let pedestrianManager = new PedestrianManager(scene, kekeController, assetManager);
+  window.__kanoPeds = pedestrianManager;
   if (isMobile) {
     trafficManager.maxVehicles = 7;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -677,7 +679,11 @@ async function bootstrap() {
   passengerManager.capacity = kekeDef.capacity || 3;
 
   // Preload in background so first Start is faster
-  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 400);
+  // RC_FORCE_MODELS — load ASAP and retry
+  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 200);
+  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 2000);
+  setTimeout(() => { try { window.__kanoApplyModels?.(); } catch (e) {} }, 5000);
+
   
   // RC: one-tap asset health
   window.__kanoAssetHealth = async () => {
@@ -735,6 +741,7 @@ async function bootstrap() {
 
 window.__kanoApplyModels = async function applyModels() {
     if (window.__kanoModelsLoading) return;
+    if (window.__kanoModelsDone && (window.__kanoRC?.traffic || 0) > 0) return;
     window.__kanoModelsLoading = true;
     try {
       let chip = document.getElementById('kano-load-chip');
@@ -819,6 +826,7 @@ window.__kanoApplyModels = async function applyModels() {
         if (window.__kanoFlyovers?.ready) loaded.push('flyovers');
       } catch (e) {}
       window.__kanoModelsLoading = false;
+      window.__kanoModelsDone = (trafficManager.loadedCount || 0) > 0 || loaded.includes('keke') || loaded.some((x) => String(x).startsWith('keke'));
       try {
         const chip = document.getElementById('kano-load-chip');
         if (chip) {
@@ -843,6 +851,7 @@ window.__kanoApplyModels = async function applyModels() {
       console.error('applyModels', e);
       showBanner('Model load error — see console');
       window.__kanoModelsLoading = false;
+      window.__kanoModelsDone = (trafficManager.loadedCount || 0) > 0 || loaded.includes('keke') || loaded.some((x) => String(x).startsWith('keke'));
       try {
         const chip = document.getElementById('kano-load-chip');
         if (chip) chip.style.display = 'none';
@@ -1410,7 +1419,8 @@ window.__kanoApplyModels = async function applyModels() {
   window.__kanoHorn = () => { try { audioEngine.playHorn(); } catch (e) {} };
 
 
-  const pedestrianManager = new PedestrianManager(scene, kekeController, assetManager);
+  pedestrianManager = pedestrianManager || new PedestrianManager(scene, kekeController, assetManager);
+  window.__kanoPeds = pedestrianManager;
   // peds deferred until after Start Shift
   // Light exhaust + dust (mobile-safe counts)
   let particleSystem = { update() {} };

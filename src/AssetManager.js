@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /**
- * Local GLB loader with folder fallbacks (vehicles/, characters/, world/).
+ * Bulletproof local GLB loader — always tries origin-absolute URLs.
  */
 export class AssetManager {
   constructor() {
@@ -10,54 +10,63 @@ export class AssetManager {
     this.cache = new Map();
     this.loading = new Map();
     this.allowNetwork = true;
+    this.lastErrors = [];
   }
 
   enableNetwork() {
     this.allowNetwork = true;
   }
 
-  /** Build alternate paths for GitHub folder layout */
-  _candidates(path) {
-    const list = [path];
+  _abs(path) {
+    if (!path) return path;
+    if (/^https?:\/\//i.test(path)) return path;
     try {
-      const file = path.split('/').pop();
-      if (!file) return list;
-      // Try subfolders user created
-      list.push('/assets/models/vehicles/' + file);
-      list.push('/assets/models/characters/' + file);
-      list.push('/assets/models/world/' + file);
-      list.push('/assets/models/environment/' + file);
-      // Space / underscore variants
-      if (file.includes('%20')) {
-        const raw = decodeURIComponent(file);
-        list.push('/assets/models/' + raw);
-        list.push('/assets/models/vehicles/' + raw);
-      }
-      if (file.includes(' ')) {
-        list.push('/assets/models/' + encodeURIComponent(file).replace(/%20/g, '%20'));
-      }
-      // Common renames
-      const map = {
-        'Police Car.glb': 'police_car.glb',
-        'Car-2.glb': 'car_2.glb',
-        'Sports Car.glb': 'sports_car.glb',
-        'Sports Car-1.glb': 'sports_car2.glb',
-        'traffic_vehicle.glb': 'traffic_vehicle%20(2).glb'
-      };
-      if (map[file]) {
-        list.push('/assets/models/' + map[file]);
-        list.push('/assets/models/vehicles/' + map[file]);
-      }
+      const base = (typeof location !== 'undefined' && location.origin) ? location.origin : '';
+      if (path.startsWith('/')) return base + path;
+      return base + '/' + path.replace(/^\.\//, '');
+    } catch (e) {
+      return path;
+    }
+  }
+
+  _candidates(path) {
+    const file = (path || '').split('/').pop() || '';
+    const names = [file];
+    try {
+      if (file.includes('%20')) names.push(decodeURIComponent(file));
+      if (file.includes(' ')) names.push(encodeURIComponent(file));
     } catch (e) {}
-    return [...new Set(list)];
+    const folders = [
+      '/assets/models/',
+      '/assets/models/vehicles/',
+      '/assets/models/characters/',
+      '/assets/models/world/',
+      '/assets/models/environment/',
+      '/assets/models/landmarks/',
+      'assets/models/',
+      './assets/models/'
+    ];
+    const list = [path, this._abs(path)];
+    for (const n of names) {
+      for (const f of folders) {
+        list.push(f + n);
+        list.push(this._abs(f + n));
+      }
+    }
+    return [...new Set(list.filter(Boolean))];
   }
 
   async loadGLB(path, options = {}) {
     const candidates = this._candidates(path);
     for (const p of candidates) {
       const mesh = await this._loadOne(p, options);
-      if (mesh) return mesh;
+      if (mesh) {
+        console.log('[GLB] loaded', p);
+        return mesh;
+      }
     }
+    console.warn('[GLB] ALL FAILED for', path, 'tried', candidates.length);
+    this.lastErrors.push(path);
     return null;
   }
 
@@ -75,21 +84,24 @@ export class AssetManager {
     if (this.loading.has(key)) {
       await this.loading.get(key);
       if (this.cache.has(key)) {
-        const clone = this.cache.get(key).clone(true);
-        this._applyOptions(clone, options);
-        return clone;
+        try {
+          const clone = this.cache.get(key).clone(true);
+          this._applyOptions(clone, options);
+          return clone;
+        } catch (e) {
+          return null;
+        }
       }
       return null;
     }
 
     const job = new Promise((resolve) => {
-      const ms = Math.min(options.timeoutMs || 12000, 14000);
-      const timer = setTimeout(() => {
-        resolve(null);
-      }, ms);
+      const ms = Math.min(options.timeoutMs || 15000, 20000);
+      const timer = setTimeout(() => resolve(null), ms);
+      const url = this._abs(path);
 
       this.gltfLoader.load(
-        path,
+        url,
         (gltf) => {
           clearTimeout(timer);
           try {
@@ -100,13 +112,14 @@ export class AssetManager {
             }
             this._fixTextures(root);
             this.cache.set(key, root);
+            this.cache.set(url, root);
             resolve(root);
           } catch (e) {
             resolve(null);
           }
         },
         undefined,
-        () => {
+        (err) => {
           clearTimeout(timer);
           resolve(null);
         }
@@ -123,13 +136,6 @@ export class AssetManager {
   }
 
   _fixTextures(root) {
-    const maxAniso = 4;
-    try {
-      // will be set from renderer if available
-      if (typeof window !== 'undefined' && window.__kanoMaxAniso) {
-        // use later
-      }
-    } catch (e) {}
     root.traverse((n) => {
       if (!n.isMesh || !n.material) return;
       const mats = Array.isArray(n.material) ? n.material : [n.material];
@@ -140,10 +146,7 @@ export class AssetManager {
             try {
               m[k].colorSpace =
                 k === 'map' || k === 'emissiveMap' ? THREE.SRGBColorSpace : m[k].colorSpace;
-              m[k].anisotropy = Math.min(8, maxAniso);
-              m[k].minFilter = THREE.LinearMipmapLinearFilter;
-              m[k].magFilter = THREE.LinearFilter;
-              m[k].generateMipmaps = true;
+              m[k].anisotropy = 4;
               m[k].needsUpdate = true;
             } catch (e) {}
           }
@@ -161,6 +164,7 @@ export class AssetManager {
       if (!n.isMesh) return;
       n.castShadow = !!options.castShadow;
       n.receiveShadow = options.receiveShadow !== false;
+      n.frustumCulled = true;
     });
   }
 }
