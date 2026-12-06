@@ -706,10 +706,16 @@ async function bootstrap() {
       for (const p of paths) {
         const t0 = performance.now();
         try {
-          const r = await fetch(p, { method: 'HEAD', cache: 'no-store' });
+          let r = await fetch(p, { method: 'HEAD', cache: 'no-store' });
+          // Some hosts block HEAD — fall back to GET range-ish
+          if (!r.ok || r.status === 405) {
+            r = await fetch(p, { method: 'GET', cache: 'no-store', headers: { Range: 'bytes=0-16' } });
+          }
           const ms = Math.round(performance.now() - t0);
-          if (r.ok) ok.push(p.split('/').pop() + ' ' + ms + 'ms');
-          else bad.push(p.split('/').pop() + ' ' + r.status);
+          const len = r.headers.get('content-length') || r.headers.get('Content-Length') || '';
+          if (r.ok || r.status === 206) {
+            ok.push(p.split('/').pop() + ' ' + ms + 'ms' + (len ? ' ' + Math.round(+len / 1024) + 'kb' : ''));
+          } else bad.push(p.split('/').pop() + ' ' + r.status);
         } catch (e) {
           bad.push(p.split('/').pop() + ' ERR');
         }
