@@ -1833,6 +1833,19 @@ window.__kanoApplyModels = async function applyModels() {
   window.__kanoStartShift = () => {
     // RC1 ensure models on start
     try { window.__kanoApplyModels?.(); } catch (e) {}
+    // RC_START_MODEL_WATCH
+    setTimeout(() => {
+      try {
+        if (!(window.__kanoRC?.traffic > 0)) {
+          window.__kanoApplyModels?.();
+          window.__kanoShowModelPanel?.([
+            'Still no traffic GLBs',
+            'Test: open /assets/models/keke.glb',
+            'Must be 200 on Vercel public folder'
+          ]);
+        }
+      } catch (e) {}
+    }, 3500);
     if (window.__kanoStarting) return;
     if (gameStarted && (flow?.state === 'DRIVING' || flow?.engineStarted)) return;
     window.__kanoStarting = true;
@@ -2653,6 +2666,19 @@ bootstrap().catch((e) => {
     window.__kanoStartShift = () => {
     // RC1 ensure models on start
     try { window.__kanoApplyModels?.(); } catch (e) {}
+    // RC_START_MODEL_WATCH
+    setTimeout(() => {
+      try {
+        if (!(window.__kanoRC?.traffic > 0)) {
+          window.__kanoApplyModels?.();
+          window.__kanoShowModelPanel?.([
+            'Still no traffic GLBs',
+            'Test: open /assets/models/keke.glb',
+            'Must be 200 on Vercel public folder'
+          ]);
+        }
+      } catch (e) {}
+    }, 3500);
       try {
         gameStarted = true;
         const menu = document.getElementById('main-menu-overlay');
@@ -2679,6 +2705,19 @@ setTimeout(() => {
     window.__kanoStartShift = () => {
     // RC1 ensure models on start
     try { window.__kanoApplyModels?.(); } catch (e) {}
+    // RC_START_MODEL_WATCH
+    setTimeout(() => {
+      try {
+        if (!(window.__kanoRC?.traffic > 0)) {
+          window.__kanoApplyModels?.();
+          window.__kanoShowModelPanel?.([
+            'Still no traffic GLBs',
+            'Test: open /assets/models/keke.glb',
+            'Must be 200 on Vercel public folder'
+          ]);
+        }
+      } catch (e) {}
+    }, 3500);
       gameStarted = true;
       const menu = document.getElementById('main-menu-overlay');
       if (menu) menu.style.display = 'none';
