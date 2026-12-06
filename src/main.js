@@ -739,6 +739,25 @@ async function bootstrap() {
     });
   } catch (e) {}
 
+
+  window.__kanoShowModelPanel = (lines) => {
+    try {
+      let el = document.getElementById('kano-model-panel');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'kano-model-panel';
+        el.style.cssText = 'position:fixed;top:48px;left:8px;z-index:120;max-width:min(92vw,340px);max-height:40vh;overflow:auto;background:rgba(0,0,0,0.82);color:#b2ff59;font:700 11px/1.35 ui-monospace,monospace;padding:8px 10px;border-radius:10px;border:1px solid #33691e;pointer-events:none;';
+        document.body.appendChild(el);
+      }
+      el.innerHTML = '<div style="color:#ffcc00;margin-bottom:4px">MODEL LOAD</div>' +
+        (lines || []).map((l) => '<div>' + String(l).replace(/</g, '') + '</div>').join('');
+      el.style.display = 'block';
+      clearTimeout(window.__kanoModelPanelT);
+      window.__kanoModelPanelT = setTimeout(() => {
+        try { el.style.display = 'none'; } catch (e) {}
+      }, 12000);
+    } catch (e) {}
+  };
 window.__kanoApplyModels = async function applyModels() {
     if (window.__kanoModelsLoading) return;
     if (window.__kanoModelsDone && (window.__kanoRC?.traffic || 0) > 0) return;
@@ -838,6 +857,11 @@ window.__kanoApplyModels = async function applyModels() {
       } catch (e) {}
       if (loaded.length) showBanner('✅ Assets: ' + loaded.join(', '));
       else showBanner('⚠️ No GLBs loaded — check public/assets/models on Vercel');
+      try {
+        const lines = loaded.length ? loaded.slice() : ['NO GLBs — open /assets/models/keke.glb on your live URL'];
+        if (!(trafficManager.loadedCount > 0)) lines.push('TRAFFIC 0 — host missing vehicle GLBs');
+        window.__kanoShowModelPanel?.(lines);
+      } catch (e) {}
       try {
         window.__kanoRC = {
           version: '1.0.0-rc1',
