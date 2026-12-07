@@ -71,7 +71,16 @@ try {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff5e0, 1.15);
   sun.position.set(30, 50, 20);
+  sun.castShadow = false; // enabled only on Graphics High (desktop)
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 120;
+  sun.shadow.camera.left = -40;
+  sun.shadow.camera.right = 40;
+  sun.shadow.camera.top = 40;
+  sun.shadow.camera.bottom = -40;
   scene.add(sun);
+  window.__kanoSun = sun;
 } catch (e) {}
 
 const camera = new THREE.PerspectiveCamera(
@@ -113,6 +122,7 @@ function __kanoApplyGraphics(mode) {
         if (renderer.shadowMap.enabled) {
           renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         }
+        if (window.__kanoSun) window.__kanoSun.castShadow = !mob;
       } catch (e) {}
       try {
         scene.fog = new THREE.Fog(0x87b5d9, mob ? 90 : 120, mob ? 260 : 340);
@@ -125,7 +135,10 @@ function __kanoApplyGraphics(mode) {
       ratio = Math.min(dpr, mob ? 1.0 : 1.15);
       window.__kanoLowQuality = true;
       renderer.toneMappingExposure = 1.4;
-      try { renderer.shadowMap.enabled = false; } catch (e) {}
+      try {
+        renderer.shadowMap.enabled = false;
+        if (window.__kanoSun) window.__kanoSun.castShadow = false;
+      } catch (e) {}
       try {
         scene.fog = new THREE.Fog(0x87b5d9, 50, 140);
       } catch (e) {}
@@ -138,7 +151,10 @@ function __kanoApplyGraphics(mode) {
       ratio = Math.min(dpr, mob ? 1.5 : 1.75);
       window.__kanoLowQuality = false;
       renderer.toneMappingExposure = 1.3;
-      try { renderer.shadowMap.enabled = false; } catch (e) {}
+      try {
+        renderer.shadowMap.enabled = false;
+        if (window.__kanoSun) window.__kanoSun.castShadow = false;
+      } catch (e) {}
       try {
         scene.fog = new THREE.Fog(0x87b5d9, mob ? 80 : 110, mob ? 220 : 300);
       } catch (e) {}
