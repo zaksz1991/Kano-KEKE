@@ -1391,20 +1391,42 @@ window.__kanoApplyModels = async function applyModels() {
   function _updateMissionHud(mm) {
     try {
       const goals = mm?.shiftGoals || [];
+      // Hide legacy duplicate mission nodes
+      ['mission-hud', 'kano-mission-dup', 'shift-goals-old'].forEach((id) => {
+        const n = document.getElementById(id);
+        if (n) n.style.display = 'none';
+      });
       let el = document.getElementById('mission-hud-live');
       if (!el) {
         el = document.createElement('div');
         el.id = 'mission-hud-live';
-        el.style.cssText = 'position:fixed;top:78px;left:10px;z-index:56;pointer-events:none;font:700 11px/1.35 system-ui;color:#fff;background:rgba(0,0,0,0.55);padding:6px 10px;border-radius:8px;max-width:46vw;';
+        el.style.cssText =
+          'position:fixed;top:72px;left:8px;z-index:56;pointer-events:none;' +
+          'font:700 11px/1.4 system-ui;color:#fff;background:rgba(0,0,0,0.62);' +
+          'padding:6px 10px;border-radius:8px;max-width:42vw;' +
+          'text-shadow:0 1px 2px #000;border:1px solid rgba(255,255,255,0.12);';
         document.body.appendChild(el);
       }
       if (!goals.length) {
-        el.textContent = 'No active missions';
+        el.innerHTML = '<span style="color:#90a4ae">Shift open</span>';
         return;
       }
       el.innerHTML = goals
-        .map((g) => (g.done ? '✓ ' : '○ ') + (g.label || g.text || 'Mission'))
-        .join('<br/>');
+        .slice(0, 3)
+        .map((g) => {
+          const label = g.label || g.text || 'Mission';
+          const done = g.done;
+          const col = done ? '#69f0ae' : '#ffe082';
+          return (
+            '<div style="color:' +
+            col +
+            '">' +
+            (done ? '✓ ' : '○ ') +
+            label +
+            '</div>'
+          );
+        })
+        .join('');
       const ml = document.getElementById('kano-mission-line');
       if (ml) {
         const next = goals.find((g) => !g.done);
