@@ -102,20 +102,49 @@ function __kanoApplyGraphics(mode) {
     const mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
     const dpr = window.devicePixelRatio || 1;
     let ratio = 1.25;
-    let aa = true;
+    // Unity-style tiers mapped to WebGL
     if (mode === 'high') {
-      ratio = Math.min(dpr, mob ? 2 : 2);
-      aa = true;
+      // ~ Unity "High": sharp DPR, full color, mild fog distance
+      ratio = Math.min(dpr, mob ? 2 : 2.25);
       window.__kanoLowQuality = false;
+      renderer.toneMappingExposure = 1.25;
+      try {
+        renderer.shadowMap.enabled = !mob;
+        if (renderer.shadowMap.enabled) {
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        }
+      } catch (e) {}
+      try {
+        scene.fog = new THREE.Fog(0x87b5d9, mob ? 90 : 120, mob ? 260 : 340);
+      } catch (e) {}
+      if (typeof trafficManager !== 'undefined' && trafficManager) {
+        trafficManager.maxVehicles = mob ? 6 : 12;
+      }
     } else if (mode === 'fast') {
-      ratio = Math.min(dpr, mob ? 1.1 : 1.25);
-      aa = false;
+      // ~ Unity "Low/Fastest"
+      ratio = Math.min(dpr, mob ? 1.0 : 1.15);
       window.__kanoLowQuality = true;
+      renderer.toneMappingExposure = 1.4;
+      try { renderer.shadowMap.enabled = false; } catch (e) {}
+      try {
+        scene.fog = new THREE.Fog(0x87b5d9, 50, 140);
+      } catch (e) {}
+      if (typeof trafficManager !== 'undefined' && trafficManager) {
+        trafficManager.maxVehicles = mob ? 3 : 6;
+      }
     } else {
-      // balanced
+      // balanced ~ Unity "Medium"
+      mode = 'balanced';
       ratio = Math.min(dpr, mob ? 1.5 : 1.75);
-      aa = true;
       window.__kanoLowQuality = false;
+      renderer.toneMappingExposure = 1.3;
+      try { renderer.shadowMap.enabled = false; } catch (e) {}
+      try {
+        scene.fog = new THREE.Fog(0x87b5d9, mob ? 80 : 110, mob ? 220 : 300);
+      } catch (e) {}
+      if (typeof trafficManager !== 'undefined' && trafficManager) {
+        trafficManager.maxVehicles = mob ? 5 : 9;
+      }
     }
     renderer.setPixelRatio(ratio);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -123,7 +152,7 @@ function __kanoApplyGraphics(mode) {
     window.__kanoGraphics = mode;
     try {
       if (typeof showBanner === 'function') {
-        showBanner('Graphics: ' + mode.toUpperCase() + ' · DPR ' + ratio.toFixed(2));
+        showBanner('Graphics: ' + mode.toUpperCase() + ' · DPR ' + ratio.toFixed(2) + (mob ? ' · mobile' : ''));
       }
     } catch (e) {}
   } catch (e) {
