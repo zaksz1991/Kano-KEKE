@@ -38,7 +38,7 @@ export class PassengerManager {
     this.combo = 0;
     this._shiftBoards = 0;
     this.score = 0;
-    this.maxWaiting = 8;
+    this.maxWaiting = (/Android|iPhone|Mobile/i.test(navigator.userAgent) || (typeof window !== 'undefined' && window.innerWidth < 900)) ? 4 : 7;
     this._spawnTimer = 0;
     this.nearestPrompt = null;
     // Horn attract (optional external flag)
@@ -66,6 +66,9 @@ export class PassengerManager {
     const normalize = (root) => {
       if (!root) return root;
       try {
+        root.scale.set(1, 1, 1);
+        root.position.set(0, 0, 0);
+        root.rotation.set(0, 0, 0);
         root.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(root);
         const size = new THREE.Vector3();
@@ -76,10 +79,24 @@ export class PassengerManager {
         root.position.z -= center.z;
         root.position.y -= box.min.y;
         const h = Math.max(size.y, 0.01);
-        root.scale.multiplyScalar(1.75 / h);
+        let s = 1.55 / h;
+        s = Math.min(Math.max(s, 0.12), 3.2);
+        root.scale.setScalar(s);
         root.updateMatrixWorld(true);
         const box2 = new THREE.Box3().setFromObject(root);
         root.position.y -= box2.min.y;
+        root.position.x = 0;
+        root.position.z = 0;
+        // Second pass if still giant
+        const box3 = new THREE.Box3().setFromObject(root);
+        const size3 = new THREE.Vector3();
+        box3.getSize(size3);
+        if (size3.y > 2.0) {
+          root.scale.multiplyScalar(1.55 / size3.y);
+          root.updateMatrixWorld(true);
+          const box4 = new THREE.Box3().setFromObject(root);
+          root.position.y -= box4.min.y;
+        }
       } catch (e) {}
       return root;
     };

@@ -664,7 +664,7 @@ async function bootstrap() {
   let pedestrianManager = new PedestrianManager(scene, kekeController, assetManager);
   window.__kanoPeds = pedestrianManager;
   if (isMobile) {
-    trafficManager.maxVehicles = 7;
+    trafficManager.maxVehicles = 5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     camera.far = 280;
     camera.updateProjectionMatrix();
@@ -1954,7 +1954,7 @@ window.__kanoApplyModels = async function applyModels() {
       showBanner('🇳🇬 NAIJA · ' + n.label + ' — ' + n.greeting);
     } else if (mode === 'race') {
       try {
-        trafficManager.maxVehicles = 7;
+        trafficManager.maxVehicles = 5;
         trafficManager.startRace?.(7);
         window.__kanoRaceWon = false;
         window.__kanoRaceLead = 0;
