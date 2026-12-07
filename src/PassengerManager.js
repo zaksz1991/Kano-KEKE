@@ -177,6 +177,13 @@ export class PassengerManager {
     if (src) {
       const mesh = src.clone(true);
       mesh.userData.isGlb = true;
+      // small flag only above head, not giant marker
+      try {
+        if (g.userData.flag) {
+          g.userData.flag.scale.setScalar(0.7);
+          g.userData.flag.position.y = 1.9;
+        }
+      } catch (e) {}
       mesh.scale.setScalar(useHijab ? 1.05 + Math.random() * 0.15 : 1.3 + Math.random() * 0.25);
       g.add(mesh);
     } else {
@@ -214,10 +221,10 @@ export class PassengerManager {
 
     // Yellow hail flag
     const flag = new THREE.Mesh(
-      new THREE.ConeGeometry(0.28, 0.55, 4),
-      new THREE.MeshBasicMaterial({ color: 0xffeb3b })
+      new THREE.ConeGeometry(0.14, 0.28, 4),
+      new THREE.MeshBasicMaterial({ color: 0xffeb3b, transparent: true, opacity: 0.85 })
     );
-    flag.position.y = 2.6;
+    flag.position.y = 1.85;
     g.add(flag);
     g.userData.flag = flag;
     return g;
