@@ -4,8 +4,8 @@ import * as THREE from 'three';
 export function setupKanoAtmosphere(scene, renderer) {
   const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
 
-  scene.background = new THREE.Color(0x5dade2);
-  scene.fog = new THREE.Fog(0xa8d5f5, mobile ? 60 : 110, mobile ? 160 : 300);
+  scene.background = new THREE.Color(0x4aa3e0);
+  scene.fog = new THREE.Fog(0x8ec8f0, mobile ? 70 : 110, mobile ? 200 : 320);
 
   const sun = new THREE.DirectionalLight(0xfff6e0, mobile ? 3.2 : 4.2);
   sun.position.set(50, 80, 30);
@@ -84,18 +84,22 @@ export function updateAtmosphereByTime(scene, renderer, timeInMinutes, roadSyste
     }
     renderer.toneMappingExposure = 1.25;
   } else {
-    sun.intensity = 2.2 + h * 1.6;
-    if (hemi) hemi.intensity = 1.4 + h * 0.5;
-    if (ambient) ambient.intensity = 0.75 + h * 0.3;
-    if (fill) fill.intensity = 0.9;
-    const warm = h < 0.25 ? 0xf5b06a : 0x5dade2;
-    scene.background.set(warm);
+    // Midday Kano: bright cyan-blue sky, readable road
+    sun.intensity = 2.4 + h * 1.8;
+    if (hemi) hemi.intensity = 1.5 + h * 0.55;
+    if (ambient) ambient.intensity = 0.8 + h * 0.35;
+    if (fill) fill.intensity = 1.0;
+    let sky = 0x5dade2;
+    if (h < 0.2) sky = 0xf0a060; // dawn/dusk warm
+    else if (h < 0.45) sky = 0x7ec8f0; // morning
+    else sky = 0x4aa3e0; // high sun
+    scene.background.set(sky);
     if (scene.fog) {
-      scene.fog.color.set(warm);
-      scene.fog.near = mobile ? 55 : 100;
-      scene.fog.far = mobile ? 150 : 280;
+      scene.fog.color.set(sky);
+      scene.fog.near = mobile ? 70 : 110;
+      scene.fog.far = mobile ? 200 : 320;
     }
-    renderer.toneMappingExposure = 1.35 + h * 0.2;
+    renderer.toneMappingExposure = 1.3 + h * 0.25;
   }
 
   if (roadSystem?.setNightMode) roadSystem.setNightMode(night);

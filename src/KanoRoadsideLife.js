@@ -22,7 +22,7 @@ export class KanoRoadsideLife {
   init() {
     // Sparse Kano roadside life (bus stops, vendors, pumps, mini-mosques)
     // Kept low-count for mobile FPS – not full box city
-    this.maxProps = /Android|iPhone|Mobile/i.test(navigator.userAgent) ? 18 : 28;
+    this.maxProps = /Android|iPhone|Mobile/i.test(navigator.userAgent) ? 14 : 32;
     for (let i = 0; i < 8; i++) {
       this._spawnAt(20 + i * 45);
     }
