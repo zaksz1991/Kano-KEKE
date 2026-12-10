@@ -63,43 +63,35 @@ export class PassengerManager {
     try {
       this.assets.enableNetwork?.();
     } catch (e) {}
-    const normalize = (root) => {
+    const fitHeight = (root, targetH = 1.5, maxH = 1.65) => {
       if (!root) return root;
       try {
-        root.scale.set(1, 1, 1);
-        root.position.set(0, 0, 0);
-        root.rotation.set(0, 0, 0);
         root.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(root);
-        const size = new THREE.Vector3();
+        let box = new THREE.Box3().setFromObject(root);
+        let size = new THREE.Vector3();
         box.getSize(size);
+        if (size.y < 1e-4) return root;
+        root.scale.multiplyScalar(targetH / size.y);
+        root.updateMatrixWorld(true);
+        box = new THREE.Box3().setFromObject(root);
+        size = new THREE.Vector3();
+        box.getSize(size);
+        if (size.y > maxH) {
+          root.scale.multiplyScalar(maxH / size.y);
+          root.updateMatrixWorld(true);
+          box = new THREE.Box3().setFromObject(root);
+        }
+        // center XZ, feet on ground
         const center = new THREE.Vector3();
         box.getCenter(center);
         root.position.x -= center.x;
         root.position.z -= center.z;
         root.position.y -= box.min.y;
-        const h = Math.max(size.y, 0.01);
-        let s = 1.55 / h;
-        s = Math.min(Math.max(s, 0.12), 3.2);
-        root.scale.setScalar(s);
-        root.updateMatrixWorld(true);
-        const box2 = new THREE.Box3().setFromObject(root);
-        root.position.y -= box2.min.y;
-        root.position.x = 0;
-        root.position.z = 0;
-        // Second pass if still giant
-        const box3 = new THREE.Box3().setFromObject(root);
-        const size3 = new THREE.Vector3();
-        box3.getSize(size3);
-        if (size3.y > 2.0) {
-          root.scale.multiplyScalar(1.55 / size3.y);
-          root.updateMatrixWorld(true);
-          const box4 = new THREE.Box3().setFromObject(root);
-          root.position.y -= box4.min.y;
-        }
       } catch (e) {}
       return root;
     };
+    const normalize = (root) => fitHeight(root, 1.5, 1.65);
+
     try {
       this.pedModel = null;
       for (const path of [
@@ -177,14 +169,19 @@ export class PassengerManager {
     if (src) {
       const mesh = src.clone(true);
       mesh.userData.isGlb = true;
-      // small flag only above head, not giant marker
+      // CRITICAL: never setScalar absolute scale after normalize — that made models giant
       try {
-        if (g.userData.flag) {
-          g.userData.flag.scale.setScalar(0.7);
-          g.userData.flag.position.y = 1.9;
+        mesh.updateMatrixWorld(true);
+        let box = new THREE.Box3().setFromObject(mesh);
+        let size = new THREE.Vector3();
+        box.getSize(size);
+        if (size.y > 1.7) {
+          mesh.scale.multiplyScalar(1.55 / size.y);
+          mesh.updateMatrixWorld(true);
+          box = new THREE.Box3().setFromObject(mesh);
         }
+        mesh.position.y -= box.min.y;
       } catch (e) {}
-      mesh.scale.setScalar(useHijab ? 1.05 + Math.random() * 0.15 : 1.3 + Math.random() * 0.25);
       g.add(mesh);
     } else {
       const body = new THREE.Mesh(
