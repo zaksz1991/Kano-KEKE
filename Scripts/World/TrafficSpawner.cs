@@ -87,6 +87,8 @@ public class TrafficSpawner : MonoBehaviour
         float z = initial ? pz + 20f + Random.Range(0f, 70f) : pz + spawnAhead + Random.Range(0f, 40f);
 
         var go = Instantiate(prefab, new Vector3(laneX, 0f, z), Quaternion.Euler(0f, opposite ? 180f : 0f, 0f));
+        if (!go.GetComponent<TrafficMarker>()) go.AddComponent<TrafficMarker>();
+        try { go.tag = "Traffic"; } catch { /* create Tag Traffic in Editor */ }
         float baseSp = kind == "okada" ? 14f : kind == "keke" ? 11f : 9f;
         float speed = opposite ? -(baseSp + Random.Range(0f, 5f)) : baseSp + Random.Range(0f, 7f);
 

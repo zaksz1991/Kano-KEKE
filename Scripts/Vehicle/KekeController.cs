@@ -1,12 +1,11 @@
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+#endif
 
 /// <summary>
-/// Arcade NAPEP drive for Unity 6 mobile.
-/// Left = -1, Right = +1 → move left/right in local road space (X).
-/// Forward = +Z. Attach to keke root with optional Rigidbody (kinematic recommended for arcade).
+/// Arcade NAPEP drive — correct lanes (+X same direction), left/right match UI.
 /// </summary>
-[RequireComponent(typeof(Transform))]
 public class KekeController : MonoBehaviour
 {
     [Header("Speed")]
@@ -20,8 +19,9 @@ public class KekeController : MonoBehaviour
     public float steerSpeed = 10f;
     public float roadLimitX = 8.5f;
     public float leanAngle = 6f;
+    public bool laneAssist = true;
 
-    [Header("Input (UI or Input System can set these)")]
+    [Header("Input")]
     [Range(-1f, 1f)] public float throttleInput;
     [Range(-1f, 1f)] public float steerInput;
 
@@ -32,33 +32,36 @@ public class KekeController : MonoBehaviour
     float _lateral;
     float _lean;
 
-    /// <summary>Call from UI: throttle 1 accel, -1 brake/reverse; steer -1 left, +1 right.</summary>
     public void SetInput(float throttle, float steer)
     {
         throttleInput = Mathf.Clamp(throttle, -1f, 1f);
         steerInput = Mathf.Clamp(steer, -1f, 1f);
     }
 
+    /// <summary>Collision response: cut forward speed, never reverse from crash.</summary>
+    public void ApplyHit(float keepFactor = 0.4f)
+    {
+        if (_velocity > 0f) _velocity *= Mathf.Clamp01(keepFactor);
+        else _velocity = 0f;
+        _lateral *= 0.3f;
+    }
+
     void Update()
     {
-        // Optional keyboard (Editor / Bluetooth)
+#if ENABLE_INPUT_SYSTEM
         if (Keyboard.current != null)
         {
             if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
                 throttleInput = 1f;
             else if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
                 throttleInput = -1f;
-            else if (Mathf.Abs(throttleInput) < 0.01f)
-                throttleInput = 0f;
 
             if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
                 steerInput = -1f;
             else if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
                 steerInput = 1f;
-            else if (Mathf.Abs(steerInput) < 0.01f)
-                steerInput = 0f;
         }
-
+#endif
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         Integrate(dt);
     }
@@ -106,13 +109,15 @@ public class KekeController : MonoBehaviour
         }
         else
         {
-            // -1 left → negative X, +1 right → positive X (Nigeria right-hand dual road)
+            // -1 left → -X, +1 right → +X
             float targetLat = steerInput * latMax;
             _lateral = Mathf.Lerp(_lateral, targetLat, 1f - Mathf.Exp(-12f * dt));
         }
 
         Vector3 p = transform.position;
         p.x += _lateral * dt;
+        if (laneAssist)
+            p.x += KekeLaneDrive.AssistLateral(p.x, steerInput, CurrentSpeed, dt);
         p.z += _velocity * dt;
         p.x = Mathf.Clamp(p.x, -roadLimitX, roadLimitX);
         transform.position = p;
