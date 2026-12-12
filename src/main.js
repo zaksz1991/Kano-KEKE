@@ -30,6 +30,7 @@ import { KekeSeatOccupancy } from './KekeSeatOccupancy.js';
 import { DashHUD } from './DashHUD.js';
 import { KanoRoadsideLife } from './KanoRoadsideLife.js';
 import { KenneyRoadProps } from './KenneyRoadProps.js';
+import { fitModel } from './GlbGroundFit.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -836,7 +837,7 @@ window.__kanoApplyModels = async function applyModels() {
         '/assets/models/vehicles/keke.glb',
         '/assets/models/world/keke.glb'
       ]) {
-        km = await assetManager.loadGLB(kp, { scale: 0.85, timeoutMs: 18000 });
+        km = await assetManager.loadGLB(kp, { scale: 1, timeoutMs: 18000 });
         if (km) { console.log('[Keke] from', kp); break; }
       }
       const _kekeMs = Math.round(performance.now() - _kekeT0);
@@ -844,7 +845,15 @@ window.__kanoApplyModels = async function applyModels() {
 
       if (km) {
         while (kekeGroup.children.length) kekeGroup.remove(kekeGroup.children[0]);
+        try {
+          fitModel(km, { targetLength: 2.8, maxHeight: 2.2 });
+        } catch (e) {}
         kekeGroup.add(km);
+        try {
+          km.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(km);
+          km.position.y -= box.min.y;
+        } catch (e) {}
         loaded.push('keke ' + _kekeMs + 'ms');
       }
       const n = await trafficManager.loadRealModels?.();

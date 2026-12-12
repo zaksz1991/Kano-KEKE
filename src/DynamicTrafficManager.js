@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitModel, snapToGround } from './GlbGroundFit.js';
 
 /**
  * Traffic uses ONLY loaded GLBs — no box / AI polygon placeholders.
@@ -28,24 +29,21 @@ export class DynamicTrafficManager {
   }
 
   _normalize(mesh, kind) {
+    const targetLength = kind === 'okada' ? 2.0 : kind === 'keke' ? 2.7 : 4.4;
+    const targetHeight = kind === 'okada' ? 1.3 : kind === 'keke' ? 1.85 : 1.6;
+    fitModel(mesh, { targetLength, targetHeight: 0, maxHeight: kind === 'car' ? 2.2 : 2.4 });
+    // Prefer length for vehicles; second pass height cap
     try {
       mesh.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(mesh);
       const size = new THREE.Vector3();
       box.getSize(size);
-      const center = new THREE.Vector3();
-      box.getCenter(center);
-      mesh.position.x -= center.x;
-      mesh.position.z -= center.z;
-      mesh.position.y -= box.min.y;
-      const targetLen =
-        kind === 'okada' ? 2.0 : kind === 'keke' ? 2.6 : 4.2;
-      const longest = Math.max(size.x, size.y, size.z, 0.01);
-      const s = targetLen / longest;
-      if (s > 0.01 && s < 80) mesh.scale.multiplyScalar(s);
-      mesh.updateMatrixWorld(true);
-      const box2 = new THREE.Box3().setFromObject(mesh);
-      mesh.position.y -= box2.min.y;
+      if (size.y > 2.5) {
+        mesh.scale.multiplyScalar(2.0 / size.y);
+        mesh.updateMatrixWorld(true);
+        const box2 = new THREE.Box3().setFromObject(mesh);
+        mesh.position.y -= box2.min.y;
+      }
     } catch (e) {}
     return mesh;
   }
@@ -203,8 +201,7 @@ export class DynamicTrafficManager {
     const lane = this._laneX(opposite);
     const playerZ = this.player?.group?.position.z || 0;
     const z = initial ? playerZ + 30 + Math.random() * 90 : playerZ + 90 + Math.random() * 70;
-    mesh.position.set(lane, 0, z);
-    mesh.rotation.set(0, opposite ? Math.PI : 0, 0);
+    snapToGround(mesh, lane, z, opposite ? Math.PI : 0);
     this.scene.add(mesh);
     const base = kind === 'okada' ? 14 : kind === 'keke' ? 11 : 9;
     this.vehicles.push({

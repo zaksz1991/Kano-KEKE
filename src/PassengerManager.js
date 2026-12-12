@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitModel, snapToGround } from './GlbGroundFit.js';
 import { ASSET_MANIFEST } from './AssetManifest.js';
 
 /**
@@ -63,34 +64,7 @@ export class PassengerManager {
     try {
       this.assets.enableNetwork?.();
     } catch (e) {}
-    const fitHeight = (root, targetH = 1.5, maxH = 1.65) => {
-      if (!root) return root;
-      try {
-        root.updateMatrixWorld(true);
-        let box = new THREE.Box3().setFromObject(root);
-        let size = new THREE.Vector3();
-        box.getSize(size);
-        if (size.y < 1e-4) return root;
-        root.scale.multiplyScalar(targetH / size.y);
-        root.updateMatrixWorld(true);
-        box = new THREE.Box3().setFromObject(root);
-        size = new THREE.Vector3();
-        box.getSize(size);
-        if (size.y > maxH) {
-          root.scale.multiplyScalar(maxH / size.y);
-          root.updateMatrixWorld(true);
-          box = new THREE.Box3().setFromObject(root);
-        }
-        // center XZ, feet on ground
-        const center = new THREE.Vector3();
-        box.getCenter(center);
-        root.position.x -= center.x;
-        root.position.z -= center.z;
-        root.position.y -= box.min.y;
-      } catch (e) {}
-      return root;
-    };
-    const normalize = (root) => fitHeight(root, 1.5, 1.65);
+    const normalize = (root) => fitModel(root, { targetHeight: 1.65, maxHeight: 1.75 });
 
     try {
       this.pedModel = null;
@@ -169,19 +143,7 @@ export class PassengerManager {
     if (src) {
       const mesh = src.clone(true);
       mesh.userData.isGlb = true;
-      // CRITICAL: never setScalar absolute scale after normalize — that made models giant
-      try {
-        mesh.updateMatrixWorld(true);
-        let box = new THREE.Box3().setFromObject(mesh);
-        let size = new THREE.Vector3();
-        box.getSize(size);
-        if (size.y > 1.7) {
-          mesh.scale.multiplyScalar(1.55 / size.y);
-          mesh.updateMatrixWorld(true);
-          box = new THREE.Box3().setFromObject(mesh);
-        }
-        mesh.position.y -= box.min.y;
-      } catch (e) {}
+      fitModel(mesh, { targetHeight: useHijab ? 1.6 : 1.65, maxHeight: 1.75 });
       g.add(mesh);
     } else {
       const body = new THREE.Mesh(
