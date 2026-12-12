@@ -174,9 +174,14 @@ export class PassengerManager {
       })
     );
     pad.rotation.x = -Math.PI / 2;
-    pad.position.y = 0.05;
+    pad.position.y = 0.04;
+    pad.scale.setScalar(0.75);
     g.add(pad);
     g.userData.pad = pad;
+    // If we have a real person GLB, keep pad subtle
+    if (src) {
+      pad.material.opacity = 0.35;
+    }
 
     // Yellow hail flag
     const flag = new THREE.Mesh(
