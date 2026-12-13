@@ -1,59 +1,56 @@
 import * as THREE from 'three';
 
 /**
- * Stable chase cam — readable keke size, mild speed zoom, soft collision shake
+ * Stable chase camera – no drift when parked, shake is one-shot
  */
 export class KekeCameraRig {
   constructor(camera, targetGroup) {
     this.camera = camera;
     this.target = targetGroup;
-    const mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
-    // Mobile: a bit further back so vehicle isn't huge / tilt looks saner
-    this.idealOffset = new THREE.Vector3(0, mob ? 4.6 : 4.2, mob ? -12.5 : -11.0);
-    this.lookAtOffset = new THREE.Vector3(0, 1.15, 9);
-    this.baseFov = mob ? 54 : 56;
+
+    this.idealOffset = new THREE.Vector3(0, 3.4, -7.2);
+    this.lookAtOffset = new THREE.Vector3(0, 1.2, 6.5);
+    this.currentPos = new THREE.Vector3();
+    this.lookAtPos = new THREE.Vector3();
+    this.velocity = new THREE.Vector3();
     this._shakeAmp = 0;
+
+    this.stiffness = 24;
+    this.damping = 12;
+    this.lookStiffness = 12;
+    this.baseFov = 58;
+    this.maxFov = 62;
     this.mode = 'chase';
+
+    this._yawQ = new THREE.Quaternion();
+    this._euler = new THREE.Euler();
+
     this.modes = {
-      chase: {
-        offset: new THREE.Vector3(0, mob ? 4.6 : 4.2, mob ? -12.5 : -11.0),
-        look: new THREE.Vector3(0, 1.15, 9),
-        fov: mob ? 54 : 56
-      },
-      near: {
-        offset: new THREE.Vector3(0, 3.4, -8.5),
-        look: new THREE.Vector3(0, 1.0, 7),
-        fov: 58
-      },
-      wide: {
-        offset: new THREE.Vector3(0, 5.5, -15.5),
-        look: new THREE.Vector3(0, 1.2, 12),
-        fov: 50
-      },
-      hood: {
-        offset: new THREE.Vector3(0, 1.7, 0.5),
-        look: new THREE.Vector3(0, 1.2, 12),
-        fov: 68
-      }
+      chase: { offset: new THREE.Vector3(0, 3.4, -7.2), look: new THREE.Vector3(0, 1.2, 6.5), fov: 58 },
+      near: { offset: new THREE.Vector3(0, 2.9, -5.6), look: new THREE.Vector3(0, 1.15, 5.5), fov: 60 },
+      wide: { offset: new THREE.Vector3(0, 4.2, -9.5), look: new THREE.Vector3(0, 1.3, 8), fov: 55 },
+      hood: { offset: new THREE.Vector3(0, 1.65, 0.2), look: new THREE.Vector3(0, 1.25, 9), fov: 72 }
     };
+
     this._snapToTarget();
   }
 
+  _yawQuat() {
+    this._euler.set(0, this.target.rotation.y, 0);
+    this._yawQ.setFromEuler(this._euler);
+    return this._yawQ;
+  }
+
   _snapToTarget() {
-    const t = this.target.position;
-    this.camera.position.set(
-      t.x + this.idealOffset.x,
-      t.y + this.idealOffset.y,
-      t.z + this.idealOffset.z
-    );
-    this.camera.lookAt(
-      t.x + this.lookAtOffset.x,
-      t.y + this.lookAtOffset.y,
-      t.z + this.lookAtOffset.z
-    );
+    const q = this._yawQuat();
+    this.currentPos.copy(this.target.position).add(this.idealOffset.clone().applyQuaternion(q));
+    this.lookAtPos.copy(this.target.position).add(this.lookAtOffset.clone().applyQuaternion(q));
+    this.velocity.set(0, 0, 0);
+    this._shakeAmp = 0;
+    this.camera.position.copy(this.currentPos);
+    this.camera.lookAt(this.lookAtPos);
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
-    this._shakeAmp = 0;
   }
 
   setMode(mode) {
@@ -73,40 +70,63 @@ export class KekeCameraRig {
   }
 
   setShake(amount) {
-    // Cap shake so collision doesn't look like broken tilt
-    const a = Math.min(0.35, amount || 0);
-    if (a > this._shakeAmp) this._shakeAmp = a;
+    // Only raise shake, never called every frame with decaying value
+    if (amount > this._shakeAmp) this._shakeAmp = amount;
   }
 
   update(delta, speed = 0) {
-    const t = this.target.position;
-    const spd = Math.max(0, speed || 0);
-    const zOff = this.idealOffset.z - Math.min(3.2, spd * 0.1);
-    const desiredX = t.x + this.idealOffset.x;
-    const desiredY = t.y + this.idealOffset.y;
-    const desiredZ = t.z + zOff;
+    const dt = Math.min(Math.max(delta, 0.001), 0.05);
+    const q = this._yawQuat();
 
-    const follow = Math.min(1, 0.18 + spd * 0.003);
-    this.camera.position.x += (desiredX - this.camera.position.x) * follow;
-    this.camera.position.y += (desiredY - this.camera.position.y) * follow;
-    this.camera.position.z += (desiredZ - this.camera.position.z) * Math.min(1, 0.32);
-
-    if (this._shakeAmp > 0.015) {
-      this.camera.position.x += (Math.random() - 0.5) * this._shakeAmp * 0.7;
-      this.camera.position.y += (Math.random() - 0.5) * this._shakeAmp * 0.25;
-      this._shakeAmp *= 0.78;
-    } else this._shakeAmp = 0;
-
-    this.camera.lookAt(
-      t.x + this.lookAtOffset.x,
-      t.y + this.lookAtOffset.y,
-      t.z + this.lookAtOffset.z
-    );
-
-    const fov = this.baseFov + Math.min(7, spd * 0.2);
-    if (Math.abs(this.camera.fov - fov) > 0.05) {
-      this.camera.fov = fov;
+    // Parked: lock camera, kill residual spring + shake
+    if (speed < 0.4) {
+      this._shakeAmp = 0;
+      this.velocity.set(0, 0, 0);
+      const desired = this.target.position.clone().add(this.idealOffset.clone().applyQuaternion(q));
+      this.currentPos.lerp(desired, 0.25);
+      this.camera.position.copy(this.currentPos);
+      const lookDesired = this.target.position.clone().add(this.lookAtOffset.clone().applyQuaternion(q));
+      this.lookAtPos.lerp(lookDesired, 0.3);
+      this.camera.lookAt(this.lookAtPos);
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.baseFov, 0.1);
       this.camera.updateProjectionMatrix();
+      return;
     }
+
+    const ratio = THREE.MathUtils.clamp(speed / 28, 0, 1);
+    const offset = this.idealOffset.clone();
+    offset.z -= ratio * 0.8;
+    offset.y += ratio * 0.3;
+    offset.applyQuaternion(q);
+
+    const desired = this.target.position.clone().add(offset);
+    const toDesired = desired.clone().sub(this.currentPos);
+    this.velocity.addScaledVector(toDesired, this.stiffness * dt);
+    this.velocity.multiplyScalar(Math.max(0, 1 - this.damping * dt));
+    this.currentPos.addScaledVector(this.velocity, dt);
+
+    if (this.currentPos.distanceTo(desired) > 12) {
+      this.currentPos.lerp(desired, 0.35);
+      this.velocity.multiplyScalar(0.3);
+    }
+
+    this.camera.position.copy(this.currentPos);
+
+    // One-shot shake decay
+    if (this._shakeAmp > 0.02) {
+      this.camera.position.x += (Math.random() - 0.5) * this._shakeAmp;
+      this.camera.position.y += (Math.random() - 0.5) * this._shakeAmp * 0.4;
+      this._shakeAmp *= 0.82;
+    } else {
+      this._shakeAmp = 0;
+    }
+
+    const lookDesired = this.target.position.clone().add(this.lookAtOffset.clone().applyQuaternion(q));
+    this.lookAtPos.lerp(lookDesired, 1 - Math.exp(-this.lookStiffness * dt));
+    this.camera.lookAt(this.lookAtPos);
+
+    const fov = THREE.MathUtils.lerp(this.baseFov, this.maxFov, ratio * 0.35);
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, fov, 1 - Math.exp(-4 * dt));
+    this.camera.updateProjectionMatrix();
   }
 }
