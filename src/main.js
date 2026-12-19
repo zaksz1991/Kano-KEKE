@@ -1031,6 +1031,12 @@ window.__kanoApplyModels = async function applyModels() {
         window.__kanoWorldSeed = true;
       } catch (e) {}
       showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
+      try {
+        if (window.__kanoRoadMode !== 'single') {
+          setTimeout(() => showBanner('Keep RIGHT carriageway · oncoming is LEFT'), 1800);
+        }
+      } catch (e) {}
+
       setTimeout(() => {
         try {
           const mode = window.__kanoGameMode || 'career';
@@ -1183,6 +1189,14 @@ window.__kanoApplyModels = async function applyModels() {
         }
       } catch (e) {}
       const kmh2 = Math.round((kekeController.currentSpeed || 0) * 3.6);
+      try {
+        const sb = document.getElementById('kano-speed-big');
+        if (sb) {
+          sb.style.transform = kmh2 > 40 ? 'scale(1.06)' : 'scale(1)';
+          sb.style.transition = 'transform 0.15s';
+        }
+      } catch (e) {}
+
       const big2 = document.getElementById('kano-speed-big');
       if (big2) big2.textContent = kmh2 + ' km/h';
       renderer.render(scene, camera);
@@ -2121,6 +2135,12 @@ window.__kanoApplyModels = async function applyModels() {
         window.__kanoWorldSeed = true;
       } catch (e) {}
       showBanner('🚗 Drive! Hold ACCEL · SLOW at green pads');
+      try {
+        if (window.__kanoRoadMode !== 'single') {
+          setTimeout(() => showBanner('Keep RIGHT carriageway · oncoming is LEFT'), 1800);
+        }
+      } catch (e) {}
+
       setTimeout(() => {
         try {
           const mode = window.__kanoGameMode || 'career';

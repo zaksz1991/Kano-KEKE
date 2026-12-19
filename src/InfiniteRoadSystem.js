@@ -106,9 +106,9 @@ export class InfiniteRoadSystem {
 
     // Asphalt – dual carriageway (photo: dark grey)
     const asphalt = new THREE.MeshStandardMaterial({
-      color: 0x2f2f2f,
-      roughness: 0.88,
-      metalness: 0.04,
+      color: 0x2a2a2a,
+      roughness: 0.92,
+      metalness: 0.02,
       map: this.roadTexture || null
     });
 
@@ -161,20 +161,20 @@ export class InfiniteRoadSystem {
       for (const x of [-0.95, 0.95]) {
         const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, L * 0.96), yellow);
         yl.rotation.x = -Math.PI / 2;
-        yl.position.set(x, 0.055, 0); yl.renderOrder = 2;
+        yl.position.set(x, 0.07, 0); yl.renderOrder = 3;
         group.add(yl);
       }
       for (const x of [-8.7, 8.7]) {
         const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, L * 0.96), yellow);
         yl.rotation.x = -Math.PI / 2;
-        yl.position.set(x, 0.055, 0); yl.renderOrder = 2;
+        yl.position.set(x, 0.07, 0); yl.renderOrder = 3;
         group.add(yl);
       }
       for (const laneX of [-5.0, 5.0]) {
         for (let z = -L / 2 + 2; z < L / 2; z += 7) {
-          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3.0), white); dash.renderOrder = 2;
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 3.2), white); dash.renderOrder = 3;
           dash.rotation.x = -Math.PI / 2;
-          dash.position.set(laneX, 0.04, z);
+          dash.position.set(laneX, 0.065, z);
           group.add(dash);
         }
       }
@@ -192,14 +192,14 @@ export class InfiniteRoadSystem {
       for (const x of [-5.5, 5.5]) {
         const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, L * 0.96), yellow);
         yl.rotation.x = -Math.PI / 2;
-        yl.position.set(x, 0.055, 0); yl.renderOrder = 2;
+        yl.position.set(x, 0.07, 0); yl.renderOrder = 3;
         group.add(yl);
       }
       for (const laneX of [-2.5, 0, 2.5]) {
         for (let z = -L / 2 + 2; z < L / 2; z += 7) {
-          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 3.0), white);
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3.2), white); dash.renderOrder = 3;
           dash.rotation.x = -Math.PI / 2;
-          dash.position.set(laneX, 0.04, z);
+          dash.position.set(laneX, 0.065, z);
           group.add(dash);
         }
       }
