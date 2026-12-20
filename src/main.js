@@ -1190,6 +1190,15 @@ window.__kanoApplyModels = async function applyModels() {
       } catch (e) {}
       const kmh2 = Math.round((kekeController.currentSpeed || 0) * 3.6);
       try {
+        const distKm = Math.abs(kekeGroup.position.z || 0) / 1000;
+        const mile = Math.floor(distKm);
+        if (mile > 0 && mile !== window.__kanoKmMile) {
+          window.__kanoKmMile = mile;
+          showBanner(mile + ' km driven this shift');
+        }
+      } catch (e) {}
+
+      try {
         const sb = document.getElementById('kano-speed-big');
         if (sb) {
           sb.style.transform = kmh2 > 40 ? 'scale(1.06)' : 'scale(1)';
