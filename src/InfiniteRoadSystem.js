@@ -106,9 +106,10 @@ export class InfiniteRoadSystem {
 
     // Asphalt – dual carriageway (photo: dark grey)
     const asphalt = new THREE.MeshStandardMaterial({
-      color: 0x2a2a2a,
-      roughness: 0.92,
-      metalness: 0.02,
+      color: 0x333333,
+      roughness: 0.9,
+      metalness: 0.04,
+      envMapIntensity: 0.35,
       map: this.roadTexture || null
     });
 

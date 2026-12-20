@@ -114,60 +114,51 @@ function __kanoApplyGraphics(mode) {
     const mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
     const dpr = window.devicePixelRatio || 1;
     let ratio = 1.25;
-    // Unity-style tiers mapped to WebGL
-    if (mode === 'high') {
-      // ~ Unity "High": sharp DPR, full color, mild fog distance
-      ratio = Math.min(dpr, mob ? 2 : 2.25);
+    let tier = mode || 'balanced';
+    if (tier !== 'fast' && tier !== 'high' && tier !== 'ultra') tier = 'balanced';
+
+    window.__kanoWantBloom = tier === 'ultra' && !mob;
+
+    if (tier === 'high' || tier === 'ultra') {
+      ratio = Math.min(dpr, mob ? 1.75 : 2.0);
       window.__kanoLowQuality = false;
-      renderer.toneMappingExposure = 1.25;
+      renderer.toneMappingExposure = 1.22;
       try {
         renderer.shadowMap.enabled = !mob;
-        if (renderer.shadowMap.enabled) {
-          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        }
+        if (renderer.shadowMap.enabled) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         if (window.__kanoSun) window.__kanoSun.castShadow = !mob;
       } catch (e) {}
       try {
-        scene.fog = new THREE.Fog(0x87b5d9, mob ? 90 : 120, mob ? 260 : 340);
+        scene.fog = new THREE.Fog(0x9fd4f5, mob ? 90 : 130, mob ? 240 : 360);
       } catch (e) {}
-      if (typeof trafficManager !== 'undefined' && trafficManager) {
-        trafficManager.maxVehicles = mob ? 6 : 12;
-      }
-    } else if (mode === 'fast') {
-      // ~ Unity "Low/Fastest"
+    } else if (tier === 'fast') {
       ratio = Math.min(dpr, mob ? 1.0 : 1.15);
       window.__kanoLowQuality = true;
-      renderer.toneMappingExposure = 1.4;
-      try {
-        renderer.shadowMap.enabled = false;
-        if (window.__kanoSun) window.__kanoSun.castShadow = false;
-      } catch (e) {}
-      try {
-        scene.fog = new THREE.Fog(0x87b5d9, 50, 140);
-      } catch (e) {}
-      if (typeof trafficManager !== 'undefined' && trafficManager) {
-        trafficManager.maxVehicles = mob ? 3 : 6;
-      }
-    } else {
-      // balanced ~ Unity "Medium"
-      mode = 'balanced';
-      ratio = Math.min(dpr, mob ? 1.5 : 1.75);
-      window.__kanoLowQuality = false;
       renderer.toneMappingExposure = 1.3;
       try {
         renderer.shadowMap.enabled = false;
         if (window.__kanoSun) window.__kanoSun.castShadow = false;
       } catch (e) {}
       try {
-        scene.fog = new THREE.Fog(0x87b5d9, mob ? 80 : 110, mob ? 220 : 300);
+        scene.fog = new THREE.Fog(0x87b5d9, 55, 150);
       } catch (e) {}
-      if (typeof trafficManager !== 'undefined' && trafficManager) {
-        trafficManager.maxVehicles = mob ? 5 : 9;
-      }
+    } else {
+      tier = 'balanced';
+      ratio = Math.min(dpr, mob ? 1.35 : 1.6);
+      window.__kanoLowQuality = false;
+      renderer.toneMappingExposure = 1.22;
+      try {
+        renderer.shadowMap.enabled = false;
+        if (window.__kanoSun) window.__kanoSun.castShadow = false;
+      } catch (e) {}
+      try {
+        scene.fog = new THREE.Fog(0x9fd4f5, mob ? 80 : 120, mob ? 220 : 320);
+      } catch (e) {}
     }
-    // Phase 2 budgets override DPR + spawn caps
+
     try {
-      const budget = getBudget(mode === 'high' || mode === 'fast' ? mode : 'balanced');
+      const budgetMode = tier === 'ultra' ? 'high' : tier;
+      const budget = getBudget(budgetMode);
       ratio = Math.min(dpr, budget.dprCap);
       applyBudgetToManagers(budget, {
         trafficManager: typeof trafficManager !== 'undefined' ? trafficManager : window.__kanoTraffic,
@@ -179,17 +170,24 @@ function __kanoApplyGraphics(mode) {
     } catch (e) {
       console.warn('budget', e);
     }
+
     renderer.setPixelRatio(ratio);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
-    try { localStorage.setItem('kano_graphics_v1', mode); } catch (e) {}
-    window.__kanoGraphics = mode;
+    try {
+      if (typeof composer !== 'undefined' && composer?.setSize) {
+        composer.setSize(window.innerWidth, window.innerHeight);
+      }
+    } catch (e) {}
+    try { localStorage.setItem('kano_graphics_v1', tier); } catch (e) {}
+    window.__kanoGraphics = tier;
     try {
       if (typeof showBanner === 'function') {
         const b = window.__kanoBudget;
         showBanner(
-          'Graphics: ' + String(mode).toUpperCase() +
+          'Graphics: ' + String(tier).toUpperCase() +
           ' · DPR ' + ratio.toFixed(2) +
-          (b ? ' · cars' + b.traffic + ' peds' + b.peds : '') +
+          (window.__kanoWantBloom ? ' · bloom' : '') +
+          (b ? ' · cars' + b.traffic : '') +
           (mob ? ' · mobile' : '')
         );
       }
@@ -198,6 +196,7 @@ function __kanoApplyGraphics(mode) {
     console.warn('graphics', e);
   }
 }
+
 window.__kanoApplyGraphics = __kanoApplyGraphics;
 try {
   const savedG = localStorage.getItem('kano_graphics_v1') || 'balanced';
@@ -2260,7 +2259,10 @@ window.__kanoFullFrame = function fullFrame() {
     const delta = Math.min(clock.getDelta(), 0.05);
     if (!gameStarted) return;
     if (paused || (flow && flow.state === 'PAUSED')) {
-      try { renderer.render(scene, camera); } catch (e) {}
+      try {
+        if (window.__kanoWantBloom && typeof composer !== 'undefined' && composer.render) composer.render();
+        else renderer.render(scene, camera);
+      } catch (e) {}
       return;
     }
     try {
@@ -2782,7 +2784,10 @@ window.__kanoFullFrame = function fullFrame() {
     } catch (err) {
       console.warn('frame', err);
     }
-    try { renderer.render(scene, camera); } catch (e) {}
+    try {
+        if (window.__kanoWantBloom && typeof composer !== 'undefined' && composer.render) composer.render();
+        else renderer.render(scene, camera);
+      } catch (e) {}
     window.__lastFrameMs = performance.now() - frameStart;
   };
   // minimalAnimate already running – hands off to fullFrame
