@@ -11,7 +11,7 @@ export class PedestrianManager {
     this.hijab = null;
     this.ready = false;
     this.isMobile = /Android|iPhone|Mobile/i.test(navigator.userAgent) || window.innerWidth < 900;
-    this.maxPeds = this.isMobile ? 5 : 10;
+    this.maxPeds = this.isMobile ? 4 : 8;
     this._timer = 0;
   }
 

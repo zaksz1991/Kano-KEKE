@@ -31,6 +31,7 @@ import { DashHUD } from './DashHUD.js';
 import { KanoRoadsideLife } from './KanoRoadsideLife.js';
 import { KenneyRoadProps } from './KenneyRoadProps.js';
 import { fitModel } from './GlbGroundFit.js';
+import { getBudget, applyBudgetToManagers, createFpsProbe } from './PerformanceBudget.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -164,13 +165,33 @@ function __kanoApplyGraphics(mode) {
         trafficManager.maxVehicles = mob ? 5 : 9;
       }
     }
+    // Phase 2 budgets override DPR + spawn caps
+    try {
+      const budget = getBudget(mode === 'high' || mode === 'fast' ? mode : 'balanced');
+      ratio = Math.min(dpr, budget.dprCap);
+      applyBudgetToManagers(budget, {
+        trafficManager: typeof trafficManager !== 'undefined' ? trafficManager : window.__kanoTraffic,
+        pedestrianManager: typeof pedestrianManager !== 'undefined' ? pedestrianManager : window.__kanoPeds,
+        kenneyProps: window.__kanoKenney,
+        roadsideLife: typeof roadsideLife !== 'undefined' ? roadsideLife : null
+      });
+      if (budget.mode === 'fast') window.__kanoLowQuality = true;
+    } catch (e) {
+      console.warn('budget', e);
+    }
     renderer.setPixelRatio(ratio);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     try { localStorage.setItem('kano_graphics_v1', mode); } catch (e) {}
     window.__kanoGraphics = mode;
     try {
       if (typeof showBanner === 'function') {
-        showBanner('Graphics: ' + mode.toUpperCase() + ' · DPR ' + ratio.toFixed(2) + (mob ? ' · mobile' : ''));
+        const b = window.__kanoBudget;
+        showBanner(
+          'Graphics: ' + String(mode).toUpperCase() +
+          ' · DPR ' + ratio.toFixed(2) +
+          (b ? ' · cars' + b.traffic + ' peds' + b.peds : '') +
+          (mob ? ' · mobile' : '')
+        );
       }
     } catch (e) {}
   } catch (e) {
@@ -708,6 +729,7 @@ async function bootstrap() {
   window.__kanoLandmarks = landmarkManager;
 
   const trafficManager = new DynamicTrafficManager(scene, kekeController, assetManager);
+  window.__kanoTraffic = trafficManager;
   let pedestrianManager = new PedestrianManager(scene, kekeController, assetManager);
   window.__kanoPeds = pedestrianManager;
   if (isMobile) {
@@ -2230,7 +2252,10 @@ window.__kanoApplyModels = async function applyModels() {
     }
   });
 
+window.__kanoFpsProbe = window.__kanoFpsProbe || createFpsProbe();
 window.__kanoFullFrame = function fullFrame() {
+    try { window.__kanoFpsProbe.tick(); } catch (e) {}
+
     const frameStart = performance.now();
     const delta = Math.min(clock.getDelta(), 0.05);
     if (!gameStarted) return;

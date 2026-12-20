@@ -10,7 +10,7 @@ export class DynamicTrafficManager {
     this.player = kekeController;
     this.assets = assetManager;
     this.vehicles = [];
-    this.maxVehicles = /Android|iPhone|Mobile/i.test(navigator.userAgent) ? 9 : 14;
+    this.maxVehicles = /Android|iPhone|Mobile/i.test(navigator.userAgent) ? 4 : 8;
     this.ready = false;
     this.raceMode = false;
     this.templates = { keke: [], okada: [], car: [] };
@@ -202,6 +202,7 @@ export class DynamicTrafficManager {
     const playerZ = this.player?.group?.position.z || 0;
     const z = initial ? playerZ + 30 + Math.random() * 90 : playerZ + 90 + Math.random() * 70;
     snapToGround(mesh, lane, z, opposite ? Math.PI : 0);
+    mesh.traverse((n) => { if (n.isMesh) n.frustumCulled = true; });
     this.scene.add(mesh);
     const base = kind === 'okada' ? 14 : kind === 'keke' ? 11 : 9;
     this.vehicles.push({
@@ -217,7 +218,7 @@ export class DynamicTrafficManager {
   update(delta, horn) {
     if (!this.ready) return;
     if (this.loadedCount === 0 && !this.templates.car.length && !this.templates.keke.length) return;
-    while (this.vehicles.length < Math.min(this.maxVehicles, this.raceMode ? 8 : 10)) {
+    while (this.vehicles.length < Math.min(this.maxVehicles, this.raceMode ? 6 : this.maxVehicles)) {
       this._spawn(false);
     }
     const playerZ = this.player.group.position.z;
