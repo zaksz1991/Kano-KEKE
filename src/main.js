@@ -35,6 +35,7 @@ import { getBudget, applyBudgetToManagers, createFpsProbe } from './PerformanceB
 import { StreetAmbience } from './StreetAmbience.js';
 import { EconomyLoop } from './EconomyLoop.js';
 import { ProgressionSystem } from './ProgressionSystem.js';
+import { CosmeticInventory, COSMETIC_CATALOG, PRICING_NOTES } from './MonetizationCatalog.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -1572,6 +1573,11 @@ window.__kanoApplyModels = async function applyModels() {
   window.__kanoEconomy = economy;
   const progression = new ProgressionSystem();
   window.__kanoProgress = progression;
+  const cosmetics = new CosmeticInventory();
+  window.__kanoCosmetics = cosmetics;
+  window.__kanoCatalog = COSMETIC_CATALOG;
+  window.__kanoPricingNotes = PRICING_NOTES;
+
 
 
   const streetAmbience = new StreetAmbience(audioEngine);
