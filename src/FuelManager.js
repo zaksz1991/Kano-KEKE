@@ -40,15 +40,23 @@ export class FuelManager {
   }
 
   refuel(cost, passengerManager) {
-    if (passengerManager.dailyEarnings >= cost) {
-      passengerManager.dailyEarnings -= cost;
-      this.fuel = 100;
-      this.isOut = false;
-      this._warn25 = false;
-      this._warn10 = false;
-      this.keke.maxSpeed = Math.max(this.keke.maxSpeed, this.baseMaxSpeed);
-      return true;
+    const price = Math.max(0, Math.round(cost || 2500));
+    const eco = typeof window !== 'undefined' ? window.__kanoEconomy : null;
+    let paid = false;
+    if (eco?.spend) {
+      const r = eco.spend(price, 'PMS refill');
+      paid = !!r.ok;
+      if (paid && passengerManager) passengerManager.dailyEarnings = eco.cash;
+    } else if (passengerManager && passengerManager.dailyEarnings >= price) {
+      passengerManager.dailyEarnings -= price;
+      paid = true;
     }
-    return false;
+    if (!paid) return false;
+    this.fuel = 100;
+    this.isOut = false;
+    this._warn25 = false;
+    this._warn10 = false;
+    this.keke.maxSpeed = Math.max(this.keke.maxSpeed, this.baseMaxSpeed);
+    return true;
   }
 }

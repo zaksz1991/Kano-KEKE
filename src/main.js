@@ -33,6 +33,7 @@ import { KenneyRoadProps } from './KenneyRoadProps.js';
 import { fitModel } from './GlbGroundFit.js';
 import { getBudget, applyBudgetToManagers, createFpsProbe } from './PerformanceBudget.js';
 import { StreetAmbience } from './StreetAmbience.js';
+import { EconomyLoop } from './EconomyLoop.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -482,7 +483,8 @@ function saveShiftProgress() {
   } catch (e) {}
 }
 
-window.showBanner = function showBanner(msg) {
+window.showBanner = window.__kanoShowBanner = showBanner;
+function showBanner(msg) {
   const textMsg = typeof msg === 'string' ? msg : (msg?.msg || '');
   if (!textMsg) return;
   window.__bannerQueue = window.__bannerQueue || [];
@@ -1565,6 +1567,9 @@ window.__kanoApplyModels = async function applyModels() {
   const policeEngine = new PoliceCheckpointEngine(scene, kekeController, passengerManager);
   policeEngine.spawnCheckpoint(200);
   const audioEngine = new KanoAudioEngine();
+  const economy = new EconomyLoop(typeof saveSystem !== 'undefined' ? saveSystem : null);
+  window.__kanoEconomy = economy;
+
   const streetAmbience = new StreetAmbience(audioEngine);
   window.__kanoAmbience = streetAmbience;
   try {

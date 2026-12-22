@@ -484,6 +484,19 @@ export class PassengerManager {
         this.combo += 1;
         this.score += pay + this.combo * 12;
         try {
+          const quality = speed < 3.5 ? 95 : speed < 7 ? 82 : 60;
+          const eco = window.__kanoEconomy;
+          if (eco?.onDropoff) {
+            const r = eco.onDropoff(pay, quality);
+            if (r) {
+              this.dailyEarnings = eco.cash;
+              if (hudCallback) {
+                /* banner already via msg; append rep soft */
+              }
+            }
+          }
+        } catch (e) {}
+        try {
           if (p.dropPad) {
             this.scene.remove(p.dropPad);
             this._dropPads = this._dropPads.filter((x) => x !== p.dropPad);
