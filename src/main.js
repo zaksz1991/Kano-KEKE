@@ -34,6 +34,7 @@ import { fitModel } from './GlbGroundFit.js';
 import { getBudget, applyBudgetToManagers, createFpsProbe } from './PerformanceBudget.js';
 import { StreetAmbience } from './StreetAmbience.js';
 import { EconomyLoop } from './EconomyLoop.js';
+import { ProgressionSystem } from './ProgressionSystem.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -1569,6 +1570,9 @@ window.__kanoApplyModels = async function applyModels() {
   const audioEngine = new KanoAudioEngine();
   const economy = new EconomyLoop(typeof saveSystem !== 'undefined' ? saveSystem : null);
   window.__kanoEconomy = economy;
+  const progression = new ProgressionSystem();
+  window.__kanoProgress = progression;
+
 
   const streetAmbience = new StreetAmbience(audioEngine);
   window.__kanoAmbience = streetAmbience;

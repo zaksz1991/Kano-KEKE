@@ -15,6 +15,9 @@ export class SaveSystem {
         totalDrops: data.totalDrops ?? prev.totalDrops ?? 0,
         totalEarned: data.totalEarned ?? prev.totalEarned ?? 0,
         lastDailyClaim: data.lastDailyClaim !== undefined ? data.lastDailyClaim : (prev.lastDailyClaim ?? null),
+        loginStreak: data.loginStreak ?? prev.loginStreak ?? 0,
+        lastLoginDay: data.lastLoginDay ?? prev.lastLoginDay ?? null,
+        weekly: data.weekly ?? prev.weekly ?? null,
         updatedAt: Date.now()
       };
       localStorage.setItem(this.KEY, JSON.stringify(next));
@@ -46,7 +49,10 @@ export class SaveSystem {
       unlockedKekes: ['standard_yellow'],
       totalDrops: 0,
       totalEarned: 0,
-      lastDailyClaim: null
+      lastDailyClaim: null,
+      loginStreak: 0,
+      lastLoginDay: null,
+      weekly: null
     };
   }
 }

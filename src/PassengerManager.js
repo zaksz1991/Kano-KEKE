@@ -490,11 +490,11 @@ export class PassengerManager {
             const r = eco.onDropoff(pay, quality);
             if (r) {
               this.dailyEarnings = eco.cash;
-              if (hudCallback) {
-                /* banner already via msg; append rep soft */
-              }
             }
           }
+          try {
+            window.__kanoProgress?.onDropoff?.(pay, this.combo, hudCallback);
+          } catch (e) {}
         } catch (e) {}
         try {
           if (p.dropPad) {
