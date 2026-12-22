@@ -47,7 +47,8 @@ export class KekeCollisionSystem {
       this.cooldown = isProxy ? 1.4 : 2.0;
       this.shake = 0.2 + Math.min(0.3, speed / 55);
 
-      this.controller.velocity = Math.max(0, this.controller.velocity * 0.45);
+      if (typeof this.controller.applyHit === 'function') this.controller.applyHit(0.45);
+      else this.controller.velocity = Math.max(0, this.controller.velocity * 0.45);
       // Small player nudge, stay on own side of road
       this.keke.position.x -= Math.sign(dx || 1) * 0.55;
       const side = Math.sign(v.laneX || 1) || 1;
