@@ -278,7 +278,7 @@ export class KanoRoadsideLife {
     this.props = this.props.filter((p) => !p.dead);
 
     while (this._spawnedUntil < playerZ + 250 && this.props.length < this.maxProps) {
-      this._spawnedUntil += 28 + Math.random() * 25;
+      this._spawnedUntil += 32 + Math.random() * 28;
       this._spawnAt(this._spawnedUntil);
     }
   }

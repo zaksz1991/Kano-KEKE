@@ -87,7 +87,7 @@ export class PedestrianManager {
     const dt = Math.min(delta, 0.05);
     const playerZ = this.keke?.group?.position.z || 0;
     this._timer += dt;
-    if (this._timer > (this.isMobile ? 3.5 : 2.2)) {
+    if (this._timer > (this.isMobile ? 2.8 : 1.8)) {
       this._timer = 0;
       this._spawn(false);
     }

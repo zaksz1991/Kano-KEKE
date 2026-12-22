@@ -32,6 +32,7 @@ import { KanoRoadsideLife } from './KanoRoadsideLife.js';
 import { KenneyRoadProps } from './KenneyRoadProps.js';
 import { fitModel } from './GlbGroundFit.js';
 import { getBudget, applyBudgetToManagers, createFpsProbe } from './PerformanceBudget.js';
+import { StreetAmbience } from './StreetAmbience.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -1564,6 +1565,12 @@ window.__kanoApplyModels = async function applyModels() {
   const policeEngine = new PoliceCheckpointEngine(scene, kekeController, passengerManager);
   policeEngine.spawnCheckpoint(200);
   const audioEngine = new KanoAudioEngine();
+  const streetAmbience = new StreetAmbience(audioEngine);
+  window.__kanoAmbience = streetAmbience;
+  try {
+    document.addEventListener('pointerdown', () => streetAmbience.start(), { once: true });
+  } catch (e) {}
+
   const voiceBank = new HausaVoiceBank(audioEngine);
   audioEngine.setup(camera, kekeGroup);
   audioEngine.enableOnInteraction();
@@ -2504,6 +2511,7 @@ window.__kanoFullFrame = function fullFrame() {
         }, false);
       } catch (e) {}
       try { nearMiss?.update?.(delta, showBanner); } catch (e) {}
+      try { streetAmbience?.update?.(kekeController?.currentSpeed || 0); } catch (e) {}
       try { pedestrianManager?.update?.(delta); } catch (e) {}
       try { weatherManager?.update?.(delta, kekeGroup.position, showBanner); } catch (e) {}
       try {
