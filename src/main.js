@@ -37,6 +37,7 @@ import { EconomyLoop } from './EconomyLoop.js';
 import { ProgressionSystem } from './ProgressionSystem.js';
 import { CosmeticInventory, COSMETIC_CATALOG, PRICING_NOTES } from './MonetizationCatalog.js';
 import { setupAccessibility } from './AccessibilityManager.js';
+import { applyKekePaint } from './KekePaintApplier.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -561,6 +562,7 @@ async function bootstrap() {
 
   // Keke group
   const kekeGroup = new THREE.Group();
+  window.__kanoKekeGroup = kekeGroup;
   scene.add(kekeGroup);
   const tempBody = new THREE.Mesh(
     new THREE.BoxGeometry(1.5, 1.35, 2.5),
@@ -877,6 +879,10 @@ window.__kanoApplyModels = async function applyModels() {
           fitModel(km, { targetLength: 2.8, maxHeight: 2.2 });
         } catch (e) {}
         kekeGroup.add(km);
+        try {
+          const paintId = window.__kanoCosmetics?.equipped?.paint || 'paint_standard_yellow';
+          applyKekePaint(kekeGroup, paintId);
+        } catch (e) {}
         try {
           km.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(km);

@@ -1,3 +1,4 @@
+import { applyKekePaint } from './KekePaintApplier.js';
 /**
  * Phase 8 — Cosmetics-only monetization catalog (no pay-to-win).
  * All entries are visual / identity. No cash multipliers, no lives, no XP boosts for sale.
@@ -190,6 +191,9 @@ export class CosmeticInventory {
     if (!item || !this.owns(id)) return false;
     if (item.type === 'paint' || item.type === 'seasonal' || item.type === 'skin') {
       this.equipped.paint = id;
+      try {
+        applyKekePaint(window.__kanoKekeGroup, id);
+      } catch (e) {}
     } else if (item.type === 'horn') {
       this.equipped.horn = id;
     } else if (item.type === 'plate') {
