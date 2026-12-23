@@ -36,6 +36,7 @@ import { StreetAmbience } from './StreetAmbience.js';
 import { EconomyLoop } from './EconomyLoop.js';
 import { ProgressionSystem } from './ProgressionSystem.js';
 import { CosmeticInventory, COSMETIC_CATALOG, PRICING_NOTES } from './MonetizationCatalog.js';
+import { setupAccessibility } from './AccessibilityManager.js';
 import { KanoFlyoverSystem } from './KanoFlyoverSystem.js';
 import { FuelStationSystem } from './FuelStationSystem.js';
 import { ElectricBatterySystem } from './ElectricBatterySystem.js';
@@ -1575,6 +1576,8 @@ window.__kanoApplyModels = async function applyModels() {
   window.__kanoProgress = progression;
   const cosmetics = new CosmeticInventory();
   window.__kanoCosmetics = cosmetics;
+  try { setupAccessibility(); } catch (e) { console.warn('a11y', e); }
+
   window.__kanoCatalog = COSMETIC_CATALOG;
   window.__kanoPricingNotes = PRICING_NOTES;
 
