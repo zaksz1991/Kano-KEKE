@@ -480,6 +480,7 @@
       </div>
       <button id="asset-health-btn" aria-label="Check game asset health" class="btn-menu" type="button" style="background:#263238;border-color:#00e5ff;">Check Assets</button>
       <p id="model-path-hint" style="font-size:11px;color:#90a4ae;margin:6px 0 0;line-height:1.35;">Models must be at <code style="color:#ffcc00">/assets/models/keke.glb</code> on this same domain (Vercel <code>public/assets/models</code>).</p>
+      <button id="open-shop-btn" class="btn-menu" type="button" aria-label="Open keke shop">Garajin Shop</button>
       <button id="daily-claim-btn" aria-label="Claim daily reward" class="btn-menu" type="button">Daily Reward</button>
       <button id="start-game-btn" aria-label="Enter Kano and start shift" class="btn-menu" type="button">ENTER KANO · START SHIFT</button>
       <div class="footer-meta">
@@ -505,10 +506,16 @@
 
   <div id="shop-modal">
     <h3 style="margin-top:0;color:#ffcc00;text-align:center;">Garajin Keke Shop</h3>
-    <button id="buy-neon" style="width:100%;margin-bottom:8px;padding:10px;background:#222;color:#00ffff;border:1px solid #00ffff;border-radius:6px;">Neon Underglow — ₦3,500</button>
-    <button id="buy-subwoofer" style="width:100%;margin-bottom:8px;padding:10px;background:#222;color:#ff9800;border:1px solid #ff9800;border-radius:6px;">Subwoofer — ₦5,000</button>
-    <button id="buy-bumper" style="width:100%;margin-bottom:8px;padding:10px;background:#222;color:#4CAF50;border:1px solid #4CAF50;border-radius:6px;">Steel Bumper — ₦6,500</button>
-    <button id="close-shop" style="width:100%;padding:8px;background:#444;color:#fff;border:none;border-radius:6px;">Close</button>
+    <p style="font-size:12px;color:#aaa;text-align:center;margin:0 0 10px;">Cash: ₦<span id="shop-cash">1500</span> · Cosmetics only</p>
+    <div style="font-size:12px;color:#ffcc00;margin:8px 0 4px;">PAINTS</div>
+    <button type="button" class="shop-paint" data-id="paint_green" style="width:100%;margin-bottom:6px;padding:10px;background:#1b3d1f;color:#a5d6a7;border:1px solid #4CAF50;border-radius:6px;">Street Green — ₦3,500</button>
+    <button type="button" class="shop-paint" data-id="paint_blue" style="width:100%;margin-bottom:6px;padding:10px;background:#0d2137;color:#90caf9;border:1px solid #2196F3;border-radius:6px;">Night Blue — ₦5,000</button>
+    <button type="button" class="shop-paint" data-id="paint_ruffneck_black" style="width:100%;margin-bottom:6px;padding:10px;background:#111;color:#eee;border:1px solid #888;border-radius:6px;">RuffNeck Black — ₦8,000</button>
+    <div style="font-size:12px;color:#ffcc00;margin:10px 0 4px;">PARTS</div>
+    <button id="buy-neon" style="width:100%;margin-bottom:6px;padding:10px;background:#222;color:#00ffff;border:1px solid #00ffff;border-radius:6px;">Neon Underglow — ₦3,500</button>
+    <button id="buy-subwoofer" style="width:100%;margin-bottom:6px;padding:10px;background:#222;color:#ff9800;border:1px solid #ff9800;border-radius:6px;">Subwoofer — ₦5,000</button>
+    <button id="buy-bumper" style="width:100%;margin-bottom:6px;padding:10px;background:#222;color:#4CAF50;border:1px solid #4CAF50;border-radius:6px;">Steel Bumper — ₦6,500</button>
+    <button id="close-shop" style="width:100%;margin-top:8px;padding:10px;background:#444;color:#fff;border:none;border-radius:6px;min-height:48px;">Close</button>
   </div>
 
   <script type="module" src="/src/main.js"></script>

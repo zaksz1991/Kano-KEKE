@@ -2244,6 +2244,46 @@ window.__kanoApplyModels = async function applyModels() {
   }
 
   // Shop
+  
+  // Phase next: Garajin shop open + cosmetic paints
+  try {
+    const shopModal = document.getElementById('shop-modal');
+    const syncShopCash = () => {
+      const cash = window.__kanoEconomy?.cash ?? passengerManager?.dailyEarnings ?? 1500;
+      const el = document.getElementById('shop-cash');
+      if (el) el.textContent = String(Math.round(cash));
+      const earn = document.getElementById('earnings');
+      if (earn) earn.textContent = String(Math.round(cash));
+    };
+    document.getElementById('open-shop-btn')?.addEventListener('click', () => {
+      syncShopCash();
+      if (shopModal) shopModal.style.display = 'block';
+    });
+    document.getElementById('close-shop')?.addEventListener('click', () => {
+      if (shopModal) shopModal.style.display = 'none';
+    });
+    document.querySelectorAll('.shop-paint').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const cos = window.__kanoCosmetics;
+        if (!cos) return showBanner('Shop not ready');
+        if (cos.owns(id)) {
+          cos.equip(id);
+          showBanner('Equipped paint');
+          return;
+        }
+        const r = cos.buyWithSoft(id, (h) => h?.msg && showBanner(h.msg));
+        if (r?.ok) {
+          cos.equip(id);
+          showBanner('Bought & equipped');
+          syncShopCash();
+        } else {
+          showBanner(r?.msg || 'Cannot buy');
+        }
+      });
+    });
+  } catch (e) { console.warn('shop', e); }
+
   document.getElementById('buy-neon')?.addEventListener('click', () => {
     if (passengerManager.dailyEarnings >= 3500) {
       passengerManager.dailyEarnings -= 3500;
